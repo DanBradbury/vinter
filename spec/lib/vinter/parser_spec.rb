@@ -38,6 +38,39 @@ RSpec.describe Vinter::Parser do
         end
       end
 
+      describe 'plugin expression regressions' do
+        it 'parses an indexed global assignment from an environment variable' do
+          result = parse.call('g:cache[0].prompt = $PROMPT')
+          expect(result[:errors]).to be_empty
+          assignment = result[:ast][:body].first
+          expect(assignment[:target]).to include(type: :property_access, property: 'prompt')
+          expect(assignment[:target][:object][:type]).to eq(:indexed_access)
+          expect(assignment[:value]).to include(type: :environment_variable, name: '$PROMPT')
+        end
+
+        it 'keeps slices after execute() and chained method calls' do
+          result = parse.call("return execute('colo')[1 :]->split('x')")
+          expect(result[:errors]).to be_empty
+          value = result[:ast][:body].first[:value]
+          expect(value).to include(type: :method_call, method: 'split')
+          expect(value[:object][:type]).to eq(:slice_access)
+        end
+
+        it 'keeps the next statement after nested calls' do
+          result = parse.call("call(Action, split(trim(text)))\nreturn () => 1")
+          expect(result[:errors]).to be_empty
+          call, ret = result[:ast][:body]
+          expect(call).to include(type: :function_call, name: 'call')
+          expect(ret[:value]).to include(type: :lambda_expression, params: [])
+        end
+
+        it 'ends a condition at a command separator' do
+          result = parse.call('if cur == dir | break | endif')
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].first[:then_branch].first[:type]).to eq(:break_statement)
+        end
+      end
+
       describe 'declarations' do
         it 'parses vim9script declaration' do
           result = parse.call("vim9script")

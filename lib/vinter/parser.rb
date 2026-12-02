@@ -611,35 +611,22 @@ module Vinter
         column: column
       }
 
-      # Property access (dot notation)
-      while current_token && current_token[:type] == :operator && current_token[:value] == '.'
-        dot_token = advance
-        if current_token && (current_token[:type] == :identifier || current_token[:type] == :keyword)
-          property_token = advance
-          target = {
-            type: :property_access,
-            object: target,
-            property: property_token[:value],
-            line: dot_token[:line],
-            column: dot_token[:column]
-          }
+      loop do
+        if current_token && current_token[:type] == :bracket_open
+          bracket = advance
+          index = parse_expression
+          expect(:bracket_close)
+          target = { type: :indexed_access, object: target, index: index, line: bracket[:line], column: bracket[:column] }
+        elsif current_token && current_token[:value] == '.'
+          dot = advance
+          unless current_token && [:identifier, :keyword].include?(current_token[:type])
+            add_error("Expected property name after '.' in global variable")
+            break
+          end
+          target = { type: :property_access, object: target, property: advance[:value], line: dot[:line], column: dot[:column] }
         else
-          add_error("Expected property name after '.' in global variable")
+          break
         end
-      end
-
-      # Indexed access (e.g., g:foo[bar])
-      while current_token && current_token[:type] == :bracket_open
-        bracket_token = advance
-        index_expr = parse_expression
-        expect(:bracket_close)
-        target = {
-          type: :indexed_access,
-          object: target,
-          index: index_expr,
-          line: bracket_token[:line],
-          column: bracket_token[:column]
-        }
       end
 
       # Assignment operator (= or compound)
@@ -1825,11 +1812,11 @@ module Vinter
           line: line,
           column: column
         }
-      when :global_variable
+      when :global_variable, :environment_variable
         # Handle global variables (like g:var)
         advance
         expr = {
-          type: :global_variable,
+          type: token[:type],
           name: token[:value],
           line: line,
           column: column
@@ -2007,42 +1994,27 @@ module Vinter
         # Check for method call with arrow ->
         elsif current_token[:type] == :operator && current_token[:value] == '->'
           arrow_token = advance # Skip '->'
-          advance if current_token[:type] == :line_continuation
+          advance if current_token && current_token[:type] == :line_continuation
 
           # Next token should be an identifier (method name)
           if current_token && current_token[:type] == :builtin_funcs
-            parse_builtin_function_call
-          elsif !current_token || current_token[:type] != :identifier
-            @errors << {
-              message: "Expected method name after '->'",
-              position: @position,
-              line: current_token ? current_token[:line] : 0,
-              column: current_token ? current_token[:column] : 0
-            }
-            break
-          end
-
-          method_name = advance[:value] # Get method name
-
-          # Check for arguments
-          args = []
-          if current_token && current_token[:type] == :paren_open
-            paren_count = 1
-            while current_token && paren_count > 0
-              if current_token[:type] == :paren_open
-                paren_count += 1
-              elsif current_token[:type] == :paren_close
-                paren_count -= 1
-              end
+            method_name = parse_builtin_function_call[:name].delete_suffix('(')
+          elsif current_token && current_token[:type] == :identifier
+            method_name = advance[:value]
+            if current_token && current_token[:type] == :paren_open
               advance
+              consume_call_arguments
             end
+          else
+            add_error("Expected method name after '->'")
+            break
           end
 
           expr = {
             type: :method_call,
             object: expr,
             method: method_name,
-            arguments: args,
+            arguments: [],
             line: arrow_token[:line],
             column: arrow_token[:column]
           }
@@ -2167,24 +2139,12 @@ module Vinter
       column = token[:column]
       name = token[:value]
 
-      #expect(:paren_open)
-      required_parens = 1
-      while current_token && required_parens > 0
-        if current_token[:type] == :paren_close
-          required_parens -= 1
-        elsif current_token[:type] == :paren_open
-          required_parens += 1
-        end
+      if name.end_with?('(')
+        consume_call_arguments
+      elsif current_token && current_token[:type] == :paren_open
         advance
+        consume_call_arguments
       end
-
-      # Collect arguments (if any) until the end of the line
-      #args = []
-      #while current_token && current_token[:type] != :comment && current_token[:value] != "\n"
-        #puts current_token[:value]
-        #args << current_token[:value]
-        #advance
-      #end
 
       {
         type: name == 'filter(' ? :filter_command : :builtin_function_call,
@@ -2251,7 +2211,7 @@ module Vinter
       # Reset position to where we started
       @position = original_position
 
-      return has_params && has_arrow
+      return has_arrow && (has_params || peek_token&.dig(:type) == :paren_close)
     end
 
     def parse_vim_lambda(line, column)
@@ -2739,27 +2699,27 @@ module Vinter
       return parse_primary_expression
     end
 
+    def consume_call_arguments
+      depth = 1
+      while current_token && depth.positive?
+        token = advance
+        if token[:type] == :paren_open || (token[:type] == :builtin_funcs && token[:value].end_with?('('))
+          depth += 1
+        elsif token[:type] == :paren_close
+          depth -= 1
+        end
+      end
+    end
+
     def parse_function_call(name, line, column)
       expect(:paren_open)
 
-      args = []
-
-      # Parse arguments until we find a closing parenthesis
-
-      required_parens = 1
-      while current_token && required_parens > 0
-        if current_token[:type] == :paren_open
-          required_parens += 1
-        elsif current_token[:type] == :paren_close
-          required_parens -= 1
-        end
-        advance
-      end
+      consume_call_arguments
 
       {
         type: :function_call,
         name: name,
-        arguments: args,
+        arguments: [],
         line: line,
         column: column
       }
@@ -3031,7 +2991,7 @@ module Vinter
 
       # Parse the command name
       command_name = nil
-      advance if current_token[:type] == :line_continuation
+      advance if current_token && current_token[:type] == :line_continuation
       if current_token && current_token[:type] == :identifier
         command_name = current_token[:value]
         advance
@@ -3417,6 +3377,10 @@ module Vinter
       token = advance # Skip 'call'
       line = token[:line]
       column = token[:column]
+
+      if current_token && current_token[:type] == :paren_open && current_token[:column] == column + token[:value].length
+        return parse_function_call('call', line, column)
+      end
 
       # Parse the function call expression that follows 'call'
       func_expr = nil

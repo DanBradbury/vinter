@@ -583,7 +583,7 @@ module Vinter
       #builtin_funcs: /\b(highlight||normal!|normal|filter|match|extend|redraw!|setbufline)\b/,
       type: /\b(number|list|dict|void|string)\b/,
       mode_command: /\b(?:normal|norm)(?:!)?(?!\w).*$/,
-      exec_command: /\b(?:execute|exec)\b.*$/,
+      exec_command: /\b(?:execute|exec)\b(?!\().*$/,
       builtin_funcs: /\b(#{Regexp.union(BUILTINS).source})\b/,
       # Identifiers can include # and special characters
       heredoc: /=<</,
@@ -593,6 +593,7 @@ module Vinter
       number: /\b(0[xX][0-9A-Fa-f]+|0[oO][0-7]+|0[bB][01]+|\d+(\.\d+)?([eE][+-]?\d+)?[smh]?)\b/,
       # Handle both single and double quoted strings
       # string: /"(\\"|[^"])*"|'(\\'|[^'])*'/,
+      environment_variable: /\$[A-Za-z_][A-Za-z0-9_]*/,
       register_access: /@[a-zA-Z0-9":.%#=*+~_\/\-]/,
       identifier: /\b[a-zA-Z_][a-zA-Z0-9_#]*/,
       # Vim9 comments use #
@@ -661,6 +662,7 @@ module Vinter
       previous = @tokens.last
       return false unless previous && previous[:line] == @line_num
       return false unless @input[@position - 1].match?(/[ \t]/)
+      return true if previous[:type] == :keyword && %w[else endif endfor endwhile endfunction].include?(previous[:value])
       return false unless [:number, :string, :identifier, :type, :paren_close,
                            :bracket_close, :brace_close, :option_variable,
                            :global_variable, :local_variable, :arg_variable].include?(previous[:type])
