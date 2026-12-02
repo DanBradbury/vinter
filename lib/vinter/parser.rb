@@ -17,6 +17,10 @@ module Vinter
       }
     end
 
+    def parse_initializer
+      { expression: parse_expression, errors: @errors }
+    end
+
     private
 
     def current_token
@@ -1322,86 +1326,28 @@ module Vinter
     def parse_parameter_list
       params = []
 
-      # Empty parameter list
-      if current_token && current_token[:type] == :paren_close
-        advance
-        return params
-      end
-      # TODO actually save params
-      required_parens = 1
-      while current_token && required_parens > 0
-        if current_token[:type] == :paren_open
-          required_parens += 1
-        elsif current_token[:type] == :paren_close
-          required_parens -= 1
+      until current_token.nil? || current_token[:type] == :paren_close
+        name = advance
+        annotation = nil
+        if current_token && current_token[:type] == :colon
+          advance
+          annotation = parse_type
         end
-        advance
+        params << { type: :parameter, name: name[:value], param_type: annotation,
+                    line: name[:line], column: name[:column] }
+
+        # Defaults may contain nested calls, lists, and dictionaries.
+        depth = 0
+        while current_token
+          kind = current_token[:type]
+          break if depth.zero? && [:comma, :paren_close].include?(kind)
+          depth += 1 if [:paren_open, :bracket_open, :brace_open].include?(kind) || (kind == :builtin_funcs && current_token[:value].end_with?('('))
+          depth -= 1 if [:paren_close, :bracket_close, :brace_close].include?(kind)
+          advance
+        end
+        advance if current_token && current_token[:type] == :comma
       end
-
-      # Parse parameters until we find a closing parenthesis
-      #while @position < @tokens.length && current_token && current_token[:type] != :paren_close
-        ## Check for variable args
-        #if current_token && current_token[:type] == :ellipsis
-          #ellipsis_token = advance
-
-          ## Parse type for variable args if present
-          #param_type = nil
-          #if current_token && current_token[:type] == :colon
-            #advance # Skip ':'
-            #param_type = parse_type
-          #end
-
-          #params << {
-            #type: :var_args,
-            #param_type: param_type,
-            #line: ellipsis_token[:line],
-            #column: ellipsis_token[:column]
-          #}
-
-          ## After varargs, we expect closing paren
-          #if current_token && current_token[:type] != :paren_close
-            #add_error("Expected closing parenthesis after varargs", current_token)
-          #end
-
-          #break
-        #end
-
-        #param_name = advance
-
-        ## Check for type annotation
-        #param_type = nil
-        #if current_token && current_token[:type] == :colon
-          #advance # Skip ':'
-          #param_type = parse_type
-        #end
-
-        ## Check for default value
-        #default_value = nil
-        #if current_token && current_token[:type] == :operator && current_token[:value] == '='
-          #advance # Skip '='
-          #default_value = parse_expression
-        #end
-
-        #params << {
-          #type: :parameter,
-          #name: param_name[:value],
-          #param_type: param_type,
-          #optional: default_value != nil,
-          #default_value: default_value,
-          #line: param_name[:line],
-          #column: param_name[:column]
-        #}
-
-        ## If we have a comma, advance past it and continue
-        #if current_token && current_token[:type] == :comma
-          #advance
-        ## If we don't have a comma, we should have a closing paren
-        #elsif current_token && current_token[:type] != :paren_close
-          #add_error("Expected comma or closing parenthesis after parameter", current_token)
-          #break
-        #end
-      #end
-
+      expect(:paren_close)
       params
     end
 
@@ -1465,19 +1411,25 @@ module Vinter
       initializer = nil
       if current_token && (current_token[:type] == :operator && current_token[:value] == '=')
         advance # Skip '='
-        # Initializers are skipped as one logical statement. A ternary can
-        # split before or after either delimiter, or inside its condition.
+        start = @position
+        depth = 0
         while current_token
-          line = current_token[:line]
-          advance while current_token && current_token[:line] == line
+          token = advance
+          kind = token[:type]
+          depth += 1 if [:paren_open, :bracket_open, :brace_open].include?(kind) || (kind == :builtin_funcs && token[:value].end_with?('('))
+          depth -= 1 if [:paren_close, :bracket_close, :brace_close].include?(kind)
           break unless current_token
-
-          previous = @tokens[@position - 1]
-          delimiters = [:question_mark, :colon]
-          next if delimiters.include?(current_token[:type])
-          next if current_token[:type] == :operator && %w[&& ||].include?(current_token[:value])
-          break unless delimiters.include?(previous[:type]) &&
-                       current_token[:type] != :keyword
+          next if current_token[:line] == token[:line] || depth > 0
+          break unless Lexer::CONTINUATION_OPERATORS.include?(current_token[:value]) ||
+                       Lexer::CONTINUATION_OPERATORS.include?(token[:value])
+        end
+        # Parse supported initializer forms within the declaration boundary.
+        # A following statement must never become part of its expression.
+        expression_tokens = @tokens[start...@position]
+        if expression_tokens.first && [:number, :string, :bracket_open, :paren_open].include?(expression_tokens.first[:type])
+          result = self.class.new(expression_tokens).parse_initializer
+          initializer = result[:expression]
+          @errors.concat(result[:errors])
         end
       end
 
@@ -1593,7 +1545,7 @@ module Vinter
       # Check if this is a ternary expression
       if current_token && (current_token[:type] == :question_mark && peek_token[:type] != :question_mark || (current_token[:type] == :operator && current_token[:value] == '?'))
         question_token = advance # Skip '?'
-        while current_token[:value] != ':'
+        while current_token && current_token[:value] != ':'
           advance
         end
         advance # skip :
@@ -2224,7 +2176,7 @@ module Vinter
       #end
 
       {
-        type: :builtin_function_call,
+        type: name == 'filter(' ? :filter_command : :builtin_function_call,
         name: name,
         #arguments: args,
         line: line,

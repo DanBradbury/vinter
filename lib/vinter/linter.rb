@@ -37,6 +37,16 @@ module Vinter
         issues
       end)
 
+      register_rule(Rule.new("prefer-def-over-function", "Prefer def to legacy function declarations") do |ast|
+        issues = []
+        traverse_ast(ast) do |node|
+          if node[:type] == :legacy_function
+            issues << { message: "Use def for #{node[:name]}", line: node[:line], column: node[:column] }
+          end
+        end
+        issues
+      end)
+
       # Rule: Functions should have return type annotations
       register_rule(Rule.new("missing-return-type", "Function is missing return type annotation") do |ast|
         issues = []
