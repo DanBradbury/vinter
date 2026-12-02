@@ -583,7 +583,7 @@ module Vinter
       #builtin_funcs: /\b(highlight||normal!|normal|filter|match|extend|redraw!|setbufline)\b/,
       type: /\b(number|list|dict|void|string)\b/,
       mode_command: /\b(?:normal|norm)(?:!)?(?!\w).*$/,
-      exec_command: /\b(?:execute|exec).*$/,
+      exec_command: /\b(?:execute|exec)\b.*$/,
       builtin_funcs: /\b(#{Regexp.union(BUILTINS).source})\b/,
       # Identifiers can include # and special characters
       heredoc: /=<</,

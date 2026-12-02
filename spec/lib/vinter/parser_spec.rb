@@ -23,6 +23,21 @@ RSpec.describe Vinter::Parser do
       end
 
       describe 'variable declarations' do
+        it 'keeps continued ternary branches inside their variable declaration' do
+          result = parse.call(<<~VIM)
+            vim9script
+            var executable = exists('g:items')
+                && type(g:items) == v:t_list ?
+                g:items :
+                []
+            var fallback = g:defaults
+          VIM
+
+          expect(result[:errors]).to be_empty
+          declarations = result[:ast][:body].drop(1)
+          expect(declarations.map { |node| node[:name] }).to eq(%w[executable fallback])
+        end
+
         it 'parses var declarations without type annotations' do
           result = parse.call("var x = 10")
 

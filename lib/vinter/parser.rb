@@ -372,7 +372,12 @@ module Vinter
         when 'call'
           parse_call_statement
         when 'delete'
-          parse_delete_statement
+          if peek_token && peek_token[:type] == :paren_open
+            token = advance
+            parse_function_call(token[:value], token[:line], token[:column])
+          else
+            parse_delete_command
+          end
         when 'set', 'setlocal'
           parse_set_command
         when 'syntax'
@@ -1496,9 +1501,19 @@ module Vinter
       initializer = nil
       if current_token && (current_token[:type] == :operator && current_token[:value] == '=')
         advance # Skip '='
-        assignment_line = current_token[:line]
-        while current_token[:line] == assignment_line
-          advance
+        # Initializers are skipped as one logical statement. A ternary can
+        # split before or after either delimiter, or inside its condition.
+        while current_token
+          line = current_token[:line]
+          advance while current_token && current_token[:line] == line
+          break unless current_token
+
+          previous = @tokens[@position - 1]
+          delimiters = [:question_mark, :colon]
+          next if delimiters.include?(current_token[:type])
+          next if current_token[:type] == :operator && %w[&& ||].include?(current_token[:value])
+          break unless delimiters.include?(previous[:type]) &&
+                       current_token[:type] != :keyword
         end
       end
 
