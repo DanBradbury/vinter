@@ -88,6 +88,18 @@ RSpec.describe Vinter::Parser do
           expect(value[:left]).to include(operator: '&&', right: include(operator: '<?'))
         end
 
+        %w[syn syntax].each do |command|
+          it "parses Unicode match patterns and preserves commands following #{command}" do
+            result = parse.call("vim9script\n#{command} match Border /│|─/ contained | echo 1\nvar after = 2")
+            expect(result.values_at(:errors, :warnings)).to eq([[], []])
+            match, echo, declaration = result[:ast][:body].drop(1)
+            expect(match).to include(type: :syntax_command, subcommand: 'match', group_name: 'Border',
+                                     pattern: '/│|─/', args: 'contained')
+            expect(echo[:type]).to eq(:echo_statement)
+            expect(declaration[:name]).to eq('after')
+          end
+        end
+
         it 'retains consecutive exported type aliases' do
           result = parse.call("export type Row = list<string>\nexport type Grid = list<Row>")
           expect(result[:errors]).to be_empty

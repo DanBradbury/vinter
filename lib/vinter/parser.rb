@@ -430,6 +430,8 @@ module Vinter
           parse_type_alias
         elsif %w[lcd chdir cd tcd setl redraw quit cunmap abclear].include?(current_token[:value]) && peek_token&.dig(:type) != :paren_open
           parse_command_line_call
+        elsif current_token[:value] == 'syn' && peek_token&.dig(:type) == :identifier
+          parse_syntax_command
         elsif %w[hi highlight].include?(current_token[:value])
           parse_highlight_command
         elsif current_token[:value] == "echo"
@@ -3852,28 +3854,33 @@ module Vinter
 
       # Parse syntax subcommand (match, region, keyword, etc.)
       subcommand = nil
-      if current_token && current_token[:type] == :identifier
+      if current_token && current_token[:line] == line && current_token[:type] == :identifier
         subcommand = current_token[:value]
         advance
       end
 
       # Parse syntax group name
       group_name = nil
-      if current_token && current_token[:type] == :identifier
+      if current_token && current_token[:line] == line && current_token[:type] == :identifier
         group_name = current_token[:value]
         advance
       end
 
       # Parse pattern (regex or other pattern)
       pattern = nil
-      if current_token && current_token[:type] == :regex
+      if current_token && current_token[:line] == line && current_token[:type] == :regex
         pattern = current_token[:value]
         advance
       end
 
       # Parse any remaining arguments as raw text until end of line
       args = []
-      while current_token && current_token[:type] != :comment
+      argument_line = line
+      while current_token && current_token[:type] != :comment && current_token[:value] != '|'
+        if current_token[:line] != argument_line
+          break unless [:line_continuation, :backslash].include?(current_token[:type])
+          argument_line = current_token[:line]
+        end
         args << current_token[:value]
         advance
       end

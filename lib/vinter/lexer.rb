@@ -630,7 +630,7 @@ module Vinter
 
       # Check for contexts where regex is expected
       return true if recent_tokens.any? { |t|
-        t && t[:type] == :keyword && ['syntax'].include?(t[:value])
+        t[:line] == @line_num && %w[syntax syn].include?(t[:value]) && [:identifier, :keyword].include?(t[:type])
       }
 
       return true if recent_tokens.any? { |t|
@@ -1060,31 +1060,9 @@ module Vinter
 
         # Handle regex patterns /pattern/ - only in specific contexts
         if chunk.start_with?('/') && should_parse_as_regex
-          i = 1
-          regex_value = '/'
-
-          # Keep going until we find the closing slash
-          while i < chunk.length
-            char = chunk[i]
-            regex_value += char
-
-            if char == '/' && (i == 1 || chunk[i-1] != '\\')
-              # Found closing slash
-              i += 1
-              break
-            end
-
-            i += 1
-          end
-
-          # Add the regex token if we found a closing slash
-          if regex_value.end_with?('/')
-            @tokens << {
-              type: :regex,
-              value: regex_value,
-              line: @line_num,
-              column: @column
-            }
+          # A slash escaped by an odd number of backslashes is pattern text.
+          if (regex_value = chunk[/\A\/(?:\\[^\r\n]|[^\\\/\r\n])*\//])
+            @tokens << { type: :regex, value: regex_value, line: @line_num, column: @column }
             @column += regex_value.length
             @position += regex_value.length
             next
