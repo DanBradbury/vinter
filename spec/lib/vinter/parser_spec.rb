@@ -49,6 +49,23 @@ RSpec.describe Vinter::Parser do
           expect(following).to include(type: :variable_declaration, name: 'after')
         end
 
+        it 'keeps adjacent calls on cast objects as distinct statements' do
+          result = parse.call("(<PW.View>g:state.view).Open()\n(<PW.View>g:state.view).Close()")
+          expect(result.values_at(:errors, :warnings)).to eq([[], []])
+          calls = result[:ast][:body].map { |node| node.fetch(:expression) }
+          expect(calls.map { |call| call[:callee][:property] }).to eq(%w[Open Close])
+          expect(calls.first[:callee][:object]).to include(type: :cast_expression, cast_type: 'PW.View')
+        end
+
+        it 'distinguishes calls on globals from global assignments' do
+          result = parse.call("g:state.items->sort()\ng:state.Callback()\ng:state.items = []")
+          expect(result[:errors]).to be_empty
+          method_call, callback, assignment = result[:ast][:body]
+          expect(method_call[:expression]).to include(type: :method_call, method: 'sort')
+          expect(callback[:expression][:callee][:property]).to eq('Callback')
+          expect(assignment[:type]).to eq(:global_variable_assignment)
+        end
+
         it 'accepts command names as constants and type names as methods' do
           result = parse.call("const source = 'client'\nreturn source->string()")
           expect(result[:errors]).to be_empty

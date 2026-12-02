@@ -467,6 +467,8 @@ module Vinter
         parse_command_line_call
       elsif current_token[:type] == :number
         advance
+      elsif current_token[:type] == :paren_open
+        parse_expression_statement
       elsif current_token[:type] == :paren_close
         advance
       elsif current_token[:type] == :brace_close
@@ -645,6 +647,12 @@ module Vinter
         else
           break
         end
+      end
+
+      if current_token && (current_token[:value] == '->' ||
+          (current_token[:type] == :paren_open && current_token[:line] == @tokens[@position - 1][:line]))
+        expression = parse_postfix_expression(target)
+        return { type: :expression_statement, expression: expression, line: line, column: column }
       end
 
       # Assignment operator (= or compound)
@@ -1385,6 +1393,11 @@ module Vinter
       if current_token && [:identifier, :keyword, :type].include?(current_token[:type])
         type_name = advance
 
+        if current_token&.dig(:value) == '.' && peek_token&.dig(:type) == :identifier
+          advance
+          return "#{type_name[:value]}.#{advance[:value]}"
+        end
+
         # Handle generic types like list<string>
         if current_token && current_token[:type] == :operator && current_token[:value] == '<'
           advance # Skip '<'
@@ -1993,6 +2006,7 @@ module Vinter
         expr = parse_builtin_function_call
       when :type
         advance
+        expr = { type: :identifier, name: token[:value], line: line, column: column }
       when :colon
         advance
       when :operator
@@ -2014,6 +2028,12 @@ module Vinter
         return nil
       end
 
+      parse_postfix_expression(expr)
+    end
+
+    def parse_postfix_expression(expr)
+      return expr unless expr
+
       # Now handle any chained property access or method calls
       while current_token
         # Check for property access with dot
@@ -2028,7 +2048,8 @@ module Vinter
             expr[:type] == :arg_variable || expr[:type] == :buffer_local ||
             expr[:type] == :window_local || expr[:type] == :tab_local ||
             expr[:type] == :local_variable || expr[:type] == :property_access ||
-            expr[:type] == :indexed_access)
+            expr[:type] == :indexed_access || expr[:type] == :cast_expression ||
+            expr[:type] == :call_expression || expr[:type] == :method_call)
 
             dot_token = advance # Skip '.'
             # Next token should be an identifier (property name)
@@ -2134,7 +2155,7 @@ module Vinter
             }
           end
         # Check for function call directly on an expression
-        elsif current_token[:type] == :paren_open
+        elsif current_token[:type] == :paren_open && current_token[:line] == @tokens[@position - 1][:line]
           paren_token = advance # Skip '('
 
           args = []
@@ -2718,6 +2739,18 @@ module Vinter
     end
 
     def parse_unary_expression
+      if current_token&.dig(:value) == '<' && [:type, :identifier].include?(peek_token&.dig(:type))
+        opening = advance
+        cast_type = parse_type
+        if current_token&.dig(:value) == '>'
+          advance
+        else
+          add_error("Expected > after cast type", opening)
+        end
+        return { type: :cast_expression, cast_type: cast_type, operand: parse_unary_expression,
+                 line: opening[:line], column: opening[:column] }
+      end
+
       # Check for unary operators (!, -, +)
       if current_token && current_token[:type] == :operator &&
          ['!', '-', '+'].include?(current_token[:value])
