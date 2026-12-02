@@ -44,6 +44,13 @@ RSpec.describe Vinter::Lexer do
         expect(token_types).to eq %i[keyword identifier operator string]
       end
 
+      it 'keeps escaped quotes inside a double-quoted string' do
+        literal = %q{"String with \"escaped quotes\""}
+        tokens = tokenize.call("let str = #{literal}\nlet next_var = 1")
+        expect(tokens[3]).to include(type: :string, value: literal)
+        expect(tokens[4]).to include(type: :keyword, value: 'let', line: 2)
+      end
+
       it 'tokenizes single and double-quoted strings' do
         tokens = tokenize.call("var thing = 'single quoted'")
 

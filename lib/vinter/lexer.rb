@@ -781,8 +781,11 @@ module Vinter
 
             string_value += char
 
-            if char == quote && next_char == quote
-              # Handle escaped single quote ('') or double quote ("")
+            if quote == '"' && char == "\\" && next_char
+              string_value += next_char
+              i += 1
+            elsif quote == "'" && char == quote && next_char == quote
+              # A doubled single quote represents a literal apostrophe.
               string_value += next_char
               i += 1
             elsif char == quote
