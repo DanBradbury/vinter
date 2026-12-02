@@ -34,8 +34,7 @@ RSpec.describe 'Vinter Integration Tests' do
 
   describe 'legacy VimScript linting' do
     context 'legacy script compatibility' do
-      # TODO: Legacy script linting has known issues - needs parser enhancement
-      xit 'handles legacy vim script without errors' do
+      it 'handles legacy vim script without errors' do
         file_path = File.join(fixtures_path, 'legacy.vim')
         content = File.read(file_path)
 

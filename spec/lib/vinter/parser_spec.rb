@@ -217,8 +217,7 @@ RSpec.describe Vinter::Parser do
     end
 
     context 'error handling' do
-      # TODO: Parser currently does not detect this error - needs enhancement
-      xit 'detects syntax errors in incomplete def functions' do
+      it 'detects syntax errors in incomplete def functions' do
         result = parse.call("def MissingEnddef()")
 
         expect(result[:errors].size).to be > 0

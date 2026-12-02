@@ -967,6 +967,7 @@ module Vinter
       line = token[:line]
       column = token[:column]
 
+      advance if current_token && current_token[:value] == '!'
       # Parse the variable to unlet
       target = nil
       if current_token
@@ -1305,12 +1306,30 @@ module Vinter
         advance # Skip ':'
         return_type = parse_type
       end
-      body = []
-      while current_token && current_token[:value] != 'enddef'
-        stmt = parse_statement
-        body << stmt if stmt
+      # Parse the body within its own bounds. Recovery inside a statement
+      # must not consume enddef or a following top-level declaration.
+      start = @position
+      depth = 1
+      while current_token
+        break if current_token[:type] == :keyword && current_token[:value] == 'enddef' && depth == 1
+        if current_token[:type] == :keyword
+          depth += 1 if current_token[:value] == 'def'
+          depth -= 1 if current_token[:value] == 'enddef'
+        end
+        advance
       end
-      advance
+      result = self.class.new(@tokens[start...@position], @source_text).parse
+      body = result[:ast][:body]
+      [result[:errors], result[:warnings]].each do |diagnostics|
+        diagnostics.each { |issue| issue[:position] += start if issue[:position] }
+      end
+      @errors.concat(result[:errors])
+      @warnings.concat(result[:warnings])
+      if current_token
+        advance
+      else
+        add_error("Expected enddef to close block", token)
+      end
 
       {
         type: :def_function,
@@ -1563,6 +1582,8 @@ module Vinter
       while current_token &&
             (current_token[:type] == :operator ||
              (peek_token && peek_token[:type] == :operator && current_token[:type] == :whitespace))
+
+        break if current_token[:value] == '|'
 
         # Skip any whitespace before the operator if it's at the beginning of a line
         if current_token[:type] == :whitespace
@@ -1886,19 +1907,9 @@ module Vinter
         if is_lambda_expression
           return parse_lambda_expression(line, column)
         else
-          advance  # Skip '('
-          required_parens = 1
-          while current_token && required_parens > 0
-            if current_token[:type] == :paren_open
-              required_parens += 1
-            elsif current_token[:type] == :paren_close
-              required_parens -= 1
-            end
-            advance
-          end
-          #expr = parse_expression
-          #binding.pry
-          #expect(:paren_close)  # Expect and skip ')'
+          advance
+          expr = parse_expression
+          expect(:paren_close)
         end
       when :bracket_open
         expr = parse_list_literal(line, column)
@@ -3111,7 +3122,7 @@ module Vinter
       while current_token
         if current_token[:type] == :keyword && current_token[:value] == 'abort'
           attributes << advance[:value]
-        elsif current_token[:type] == :identifier &&
+        elsif [:identifier, :type].include?(current_token[:type]) &&
               ['range', 'dict', 'closure'].include?(current_token[:value])
           attributes << advance[:value]
         else
@@ -3195,7 +3206,7 @@ module Vinter
 
       # Regular parameter parsing (existing logic)
       loop do
-        if current_token && current_token[:type] == :identifier
+        if current_token && [:identifier, :type].include?(current_token[:type])
           param_name = advance
 
           # Check for default value
@@ -3697,7 +3708,7 @@ module Vinter
 
       # Parse option name
       option_name = nil
-      if current_token && current_token[:type] == :identifier
+      if current_token && [:identifier, :type].include?(current_token[:type])
         option_name = current_token[:value]
         advance
       elsif current_token && current_token[:type] == :option_variable
