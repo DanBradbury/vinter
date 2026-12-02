@@ -2,7 +2,7 @@
 
 2026-12-02T15:30:56Z · Vinter 0.7.0 · Ruby 4.0.6 · arm64-darwin25
 
-All 37 plugins had more than 10 GitHub stars at selection time. Vinter source revision: `f5e5b9c`.
+All 41 plugins had more than 10 GitHub stars at selection time. Vinter source revision: `f5e5b9c`. Four additional checkouts scanned against the same Vinter code; earlier measurements retained.
 
 Physical lines include comments and blanks in .vim files with a vim9script declaration on line 1. Single-process wall time includes file reads and linting. Discovery and line counting are excluded. Findings are Vinter diagnostics.
 
@@ -23,12 +23,14 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [habamax/vim-shout](https://github.com/habamax/vim-shout/tree/df63145b05c73e610739a2ebce4280a5389e7794) | 30 | df63145b05c73e610739a2ebce4280a5389e7794 | 4 | 424 | 0.5805 | 730 | 0 | 0 | 53 |
 | [bfrg/vim-qf-diagnostics](https://github.com/bfrg/vim-qf-diagnostics/tree/58885da2da4ca8ff84ca2fd4e9657037a1d95c88) | 29 | 58885da2da4ca8ff84ca2fd4e9657037a1d95c88 | 4 | 732 | 1.8771 | 390 | 0 | 0 | 14 |
 | [lacygoill/vim9asm](https://github.com/lacygoill/vim9asm/tree/8c06600d322387d557bcf0184a125fb3b9b97f47) | 24 | 8c06600d322387d557bcf0184a125fb3b9b97f47 | 7 | 814 | 1.2292 | 662 | 0 | 8 | 11 |
+| [chrispane11/miniterm.vim](https://github.com/chrispane11/miniterm.vim/tree/a60ac0e0c493df2f3ce349b0743659cafaf27121) | 24 | a60ac0e0c493df2f3ce349b0743659cafaf27121 | 2 | 225 | 0.4503 | 500 | 8 | 3 | 21 |
 | [ycm/poplar.vim](https://github.com/ycm/poplar.vim/tree/9ad8dafed196030c9cca73fbeeefce3b927f8a77) | 23 | 9ad8dafed196030c9cca73fbeeefce3b927f8a77 | 7 | 1728 | 4.7015 | 368 | 0 | 0 | 46 |
 | [Eliot00/auto-pairs](https://github.com/Eliot00/auto-pairs/tree/90b7d76c93dd9996bc6f677b11b6379340ba5dfb) | 23 | 90b7d76c93dd9996bc6f677b11b6379340ba5dfb | 2 | 104 | 0.1876 | 554 | 0 | 0 | 4 |
 | [girishji/vimbits](https://github.com/girishji/vimbits/tree/94576fb985dc6d2ceef228ce1c597fe50e5430e0) | 22 | 94576fb985dc6d2ceef228ce1c597fe50e5430e0 | 7 | 530 | 1.8136 | 292 | 0 | 0 | 79 |
 | [lifepillar/vim-zeef](https://github.com/lifepillar/vim-zeef/tree/803b0ffa8e1541bc45a8ff70a9dda7b48ca5e6b7) | 22 | 803b0ffa8e1541bc45a8ff70a9dda7b48ca5e6b7 | 1 | 877 | 1.7501 | 501 | 0 | 1 | 100 |
 | [girishji/easyjump.vim](https://github.com/girishji/easyjump.vim/tree/7be7e1b6e8000971d0f6ef9e8480f86094f56635) | 19 | 7be7e1b6e8000971d0f6ef9e8480f86094f56635 | 1 | 262 | 1.0564 | 248 | 0 | 0 | 46 |
 | [lacygoill/vim9-syntax](https://github.com/lacygoill/vim9-syntax/tree/dfecb5bc0630f3c7e1cd70b4bb8fc68b4fbee50d) | 19 | dfecb5bc0630f3c7e1cd70b4bb8fc68b4fbee50d | 4 | 8714 | 9.0359 | 964 | 0 | 18 | 20 |
+| [noscript/taberian.vim](https://github.com/noscript/taberian.vim/tree/d103bece9e70c581b28035a48703ab5a4b3bdbec) | 19 | d103bece9e70c581b28035a48703ab5a4b3bdbec | 2 | 466 | 1.4357 | 325 | 14 | 11 | 85 |
 | [creativenull/vim-lspclient](https://github.com/creativenull/vim-lspclient/tree/be51e86240efd663295e55545a3d5b08af7d74d0) | 18 | be51e86240efd663295e55545a3d5b08af7d74d0 | 37 | 3023 | 6.2000 | 488 | 0 | 0 | 70 |
 | [yegappan/fileselect](https://github.com/yegappan/fileselect/tree/d20310d043fd37e7eb1721953c9fec7cb11015f8) | 18 | d20310d043fd37e7eb1721953c9fec7cb11015f8 | 1 | 372 | 1.0265 | 362 | 0 | 0 | 2 |
 | [habamax/vim-nod](https://github.com/habamax/vim-nod/tree/93279228bb5c10516887252142e7581db2103980) | 18 | 93279228bb5c10516887252142e7581db2103980 | 5 | 1570 | 10.1355 | 155 | 0 | 0 | 0 |
@@ -42,7 +44,9 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [yegappan/battleship](https://github.com/yegappan/battleship/tree/73ff195be451ee8a2613572bfb9104f25893f4f1) | 12 | 73ff195be451ee8a2613572bfb9104f25893f4f1 | 18 | 1807 | 4.2913 | 421 | 0 | 0 | 22 |
 | [ShayHill/vim9-scratchterm](https://github.com/ShayHill/vim9-scratchterm/tree/e4231d56be6afe58d46cced304a102bc7e094309) | 12 | e4231d56be6afe58d46cced304a102bc7e094309 | 1 | 168 | 0.1859 | 904 | 0 | 0 | 5 |
 | [gh-tui-tools/gh-review.vim](https://github.com/gh-tui-tools/gh-review.vim/tree/89fd3000df32cf7f1b95dc0dad12ac82bfa79325) | 12 | 89fd3000df32cf7f1b95dc0dad12ac82bfa79325 | 21 | 5484 | 17.3977 | 315 | 0 | 3 | 598 |
+| [chrispane11/minifuzzy.vim](https://github.com/chrispane11/minifuzzy.vim/tree/df3ff7ce3e84497216d8c79847e2ea45ad96c6ba) | 12 | df3ff7ce3e84497216d8c79847e2ea45ad96c6ba | 4 | 347 | 1.2009 | 289 | 0 | 0 | 24 |
+| [noscript/elevator.vim](https://github.com/noscript/elevator.vim/tree/03208e5f8813bcb2c7bf58f24668a16eff01eb2e) | 12 | 03208e5f8813bcb2c7bf58f24668a16eff01eb2e | 2 | 179 | 0.4029 | 444 | 0 | 2 | 20 |
 | [ShayHill/vim9-focalpoint](https://github.com/ShayHill/vim9-focalpoint/tree/c614e77da7d9bb37b24348d5cc90f27f005e111c) | 11 | c614e77da7d9bb37b24348d5cc90f27f005e111c | 2 | 704 | 1.1221 | 627 | 0 | 1 | 60 |
 | [girishji/ngram-complete.vim](https://github.com/girishji/ngram-complete.vim/tree/de89fc97f866bca277f8e5252d9c85f7ce95e600) | 11 | de89fc97f866bca277f8e5252d9c85f7ce95e600 | 4 | 219 | 0.5153 | 425 | 0 | 0 | 34 |
 | [nda-cunh/SupraPacman](https://github.com/nda-cunh/SupraPacman/tree/7db21080367e7ba4ffb0a6eace0724bbc6f9a18f) | 11 | 7db21080367e7ba4ffb0a6eace0724bbc6f9a18f | 15 | 1737 | 6.0745 | 286 | 0 | 1 | 10 |
-| Total |  |  | 324 | 63981 | 148.0679 | 432 | 0 | 100 | 4112 |
+| Total |  |  | 334 | 65198 | 151.5577 | 430 | 22 | 116 | 4262 |
