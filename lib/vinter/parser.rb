@@ -422,7 +422,9 @@ module Vinter
           nil
         end
       elsif current_token[:type] == :identifier
-        if %w[lcd chdir cd tcd].include?(current_token[:value]) && peek_token&.dig(:type) != :paren_open
+        if current_token[:value] == 'type' && peek_token&.dig(:type) == :identifier
+          parse_type_alias
+        elsif %w[lcd chdir cd tcd setl redraw quit cunmap abclear].include?(current_token[:value]) && peek_token&.dig(:type) != :paren_open
           parse_command_line_call
         elsif %w[hi highlight].include?(current_token[:value])
           parse_highlight_command
@@ -524,9 +526,19 @@ module Vinter
 
       # Otherwise, it's a regular command (e.g., `:exe`)
       args = []
-      while current_token && current_token[:line] == line && current_token[:value] != '|'
-        args << current_token[:value]
-        advance
+      argument_line = line
+      escaped = false
+      while current_token
+        if current_token[:line] != argument_line
+          break unless [:line_continuation, :backslash].include?(current_token[:type])
+          argument_line = current_token[:line]
+          advance
+          escaped = false
+          next
+        end
+        break if current_token[:value] == '|' && !escaped
+        escaped = current_token[:type] == :backslash && !escaped
+        args << advance[:value]
       end
 
       {
@@ -1385,6 +1397,18 @@ module Vinter
       params
     end
 
+    def parse_type_alias
+      token = advance
+      name = expect(:identifier)
+      if current_token&.dig(:value) == '='
+        advance
+        value = parse_type
+      else
+        add_error("Expected = after type alias name", token)
+      end
+      { type: :type_alias, name: name&.dig(:value), value: value, line: token[:line], column: token[:column] }
+    end
+
     def parse_type
       if current_token&.dig(:type) == :ellipsis
         advance
@@ -2168,6 +2192,7 @@ module Vinter
 
               if current_token && current_token[:type] == :comma
                 advance # Skip comma
+                break if current_token&.dig(:type) == :paren_close
               else
                 break
               end
@@ -2664,7 +2689,7 @@ module Vinter
       # Parse list elements
       while @position < @tokens.length
         # Handle line continuation characters (backslash)
-        if current_token && [:backslash, :line_continuation].include?(current_token[:type])
+        if current_token && [:backslash, :line_continuation, :comment].include?(current_token[:type])
           # Skip the backslash token
           advance
 
@@ -2921,6 +2946,8 @@ module Vinter
 
       if current_token[:type] == :keyword || current_token[:type] == :identifier
         case current_token[:value]
+        when 'type'
+          exported_item = parse_type_alias
         when 'def'
           exported_item = parse_def_function
         when 'function'
@@ -3028,18 +3055,22 @@ module Vinter
           attribute = attributes.pop # Take the last attribute we added
           advance # Skip the '='
 
-          # Get the value (number or identifier)
-          if current_token && [:number, :identifier, :operator, :question_mark].include?(current_token[:type])
-            attribute += "=#{current_token[:value]}"
+          if current_token && current_token[:line] == line
+            value = advance
+            attribute += "=#{value[:value]}"
+            while current_token && current_token[:line] == line &&
+                  current_token[:column] == value[:column] + value[:value].length
+              value = advance
+              attribute += value[:value]
+            end
             attributes << attribute
-            advance
           end
         end
       end
 
       # Parse the command name
       command_name = nil
-      advance if current_token && current_token[:type] == :line_continuation
+      advance if current_token && [:line_continuation, :backslash].include?(current_token[:type])
       if current_token && current_token[:type] == :identifier
         command_name = current_token[:value]
         advance
@@ -3054,15 +3085,13 @@ module Vinter
 
       # Parse the command implementation - collect all remaining tokens as raw parts
       implementation_parts = []
-      while @position < @tokens.length
-        # Break on end of line or comment
-        if !current_token || current_token[:type] == :comment ||
-           (current_token[:value] == "\n" && !current_token[:value].start_with?("\\"))
-          break
+      body_line = current_token ? @tokens[@position - 1][:line] : line
+      while current_token && current_token[:type] != :comment
+        if current_token[:line] != body_line
+          break unless [:line_continuation, :backslash].include?(current_token[:type])
+          body_line = current_token[:line]
         end
-
-        implementation_parts << current_token
-        advance
+        implementation_parts << advance
       end
 
       {
@@ -3707,6 +3736,10 @@ module Vinter
     end
 
     def parse_set_command
+      if peek_token && [:line_continuation, :backslash].include?(peek_token[:type]) &&
+         peek_token[:line] != current_token[:line]
+        return parse_command_line_call
+      end
       token = advance # Skip 'set'
       line = token[:line]
       column = token[:column]

@@ -66,6 +66,37 @@ RSpec.describe Vinter::Parser do
           expect(assignment[:type]).to eq(:global_variable_assignment)
         end
 
+        it 'retains consecutive exported type aliases' do
+          result = parse.call("export type Row = list<string>\nexport type Grid = list<Row>")
+          expect(result[:errors]).to be_empty
+          aliases = result[:ast][:body].map { |statement| statement.fetch(:export) }
+          expect(aliases.map { |item| item[:name] }).to eq(%w[Row Grid])
+          expect(aliases.last[:value]).to include(base_type: 'list', inner_type: 'Row')
+        end
+
+        it 'retains list entries after comments and accepts trailing call commas' do
+          result = parse.call("return ui.Show([\n# first item\n{ok: true},\n],\n)")
+          expect(result[:errors]).to be_empty
+          items = result[:ast][:body].first[:value][:arguments].first[:elements]
+          expect(items.first[:entries].first[:key]).to eq('ok')
+        end
+
+        it 'keeps qualified command completion and the following declaration' do
+          result = parse.call("command! -complete=custom,ii.Complete\n  \\ II echo 1\nvar after = 1")
+          expect(result[:errors]).to be_empty
+          command, after = result[:ast][:body]
+          expect(command).to include(name: 'II', attributes: ['-complete=custom,ii.Complete'])
+          expect(after[:name]).to eq('after')
+        end
+
+        it 'stops Ex command arguments at statement boundaries' do
+          result = parse.call("if enabled\nredraw! | silent! cunmap <left>\nendif\nreturn 1")
+          expect(result[:errors]).to be_empty
+          branch, ret = result[:ast][:body]
+          expect(branch[:then_branch].map { |node| node[:type] }).to eq(%i[command_line_call silent_command])
+          expect(ret[:type]).to eq(:return_statement)
+        end
+
         it 'accepts command names as constants and type names as methods' do
           result = parse.call("const source = 'client'\nreturn source->string()")
           expect(result[:errors]).to be_empty
