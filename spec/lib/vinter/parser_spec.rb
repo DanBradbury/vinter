@@ -39,6 +39,20 @@ RSpec.describe Vinter::Parser do
       end
 
       describe 'plugin expression regressions' do
+        it 'distinguishes dictionary keys from namespace values' do
+          result = parse.call('return {t: t:, g: g:}')
+          expect(result[:errors]).to be_empty
+          entries = result[:ast][:body].first[:value][:entries]
+          expect(entries.map { |entry| entry[:key] }).to eq(%w[t g])
+          expect(entries.map { |entry| entry[:value][:type] }).to eq([:namespace_prefix] * 2)
+        end
+
+        it 'keeps highlight defaults inside the enclosing function' do
+          result = parse.call("def Paint()\nhi def link Item Comment\nreturn 1\nenddef")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].first[:body].map { |node| node[:type] }).to eq(%i[highlight_command return_statement])
+        end
+
         it 'parses an indexed global assignment from an environment variable' do
           result = parse.call('g:cache[0].prompt = $PROMPT')
           expect(result[:errors]).to be_empty

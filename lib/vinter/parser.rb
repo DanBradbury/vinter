@@ -409,7 +409,9 @@ module Vinter
           nil
         end
       elsif current_token[:type] == :identifier
-        if current_token[:value] == "echo"
+        if %w[hi highlight].include?(current_token[:value])
+          parse_highlight_command
+        elsif current_token[:value] == "echo"
           parse_echo_statement
         elsif current_token[:value] == "augroup"
           parse_augroup_statement
@@ -1300,7 +1302,9 @@ module Vinter
       while current_token
         break if current_token[:type] == :keyword && current_token[:value] == 'enddef' && depth == 1
         if current_token[:type] == :keyword
-          depth += 1 if current_token[:value] == 'def'
+          previous = @tokens[@position - 1]
+          highlight_modifier = previous && previous[:line] == current_token[:line] && %w[hi highlight].include?(previous[:value])
+          depth += 1 if current_token[:value] == 'def' && !highlight_modifier
           depth -= 1 if current_token[:value] == 'enddef'
         end
         advance
@@ -2474,7 +2478,10 @@ module Vinter
 
         # Parse key (string or identifier)
         key = nil
-        if current_token && [:string, :identifier, :keyword].include?(current_token[:type])
+        inline_colon = current_token[:type] == :namespace_prefix
+        if inline_colon
+          key = advance[:value].delete_suffix(':')
+        elsif [:string, :identifier, :keyword].include?(current_token[:type])
           key = current_token[:value]
           advance  # Skip key
         else
@@ -2501,7 +2508,7 @@ module Vinter
         # Expect colon
         if current_token && current_token[:type] == :colon
           advance  # Skip colon
-        else
+        elsif !inline_colon
           @errors << {
             message: "Expected colon after dictionary key",
             position: @position,
@@ -3815,16 +3822,19 @@ module Vinter
       line = token[:line]
       column = token[:column]
 
+      advance if current_token && current_token[:line] == line && %w[def default].include?(current_token[:value])
+      advance if current_token && current_token[:line] == line && current_token[:value] == 'link'
+
       # Parse highlight group name
       group_name = nil
-      if current_token && current_token[:type] == :identifier
+      if current_token && current_token[:line] == line && current_token[:type] == :identifier
         group_name = current_token[:value]
         advance
       end
 
       # Parse highlight attributes as key=value pairs
       attributes = {}
-      while current_token && current_token[:type] != :comment
+      while current_token && current_token[:line] == line && current_token[:type] != :comment && current_token[:value] != '|'
         # Parse attribute name
         if current_token && current_token[:type] == :identifier
           attr_name = current_token[:value]
