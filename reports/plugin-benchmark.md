@@ -1,6 +1,6 @@
 # Vinter plugin benchmark
 
-2026-12-02T05:36:45Z · Vinter 0.7.0 · Ruby 4.0.6 · arm64-darwin25
+2026-12-02T05:40:06Z · Vinter 0.7.0 · Ruby 4.0.6 · arm64-darwin25
 
 Seven selected plugins had over 10 GitHub stars at selection time.
 
@@ -8,11 +8,11 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 
 | Checkout | Stars | Revision | Files | LOC | Seconds | LOC/s | Errors | Warnings | All findings |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| [vim-fuzzbox/fuzzbox.vim](https://github.com/vim-fuzzbox/fuzzbox.vim/tree/d757bb71d33e9a754edc9588b315cee173584b07) | 167 | d757bb71d33e9a754edc9588b315cee173584b07 | 41 | 5932 | 13.0037 | 456 | 0 | 10 | 858 |
-| [monkoose/vim9-stargate](https://github.com/monkoose/vim9-stargate/tree/b87f9e6f534de5cc261205f6fc7716ec1af28e3a) | 124 | b87f9e6f534de5cc261205f6fc7716ec1af28e3a | 6 | 877 | 1.5762 | 556 | 0 | 8 | 68 |
-| [habamax/vim-dir](https://github.com/habamax/vim-dir/tree/9f9aff84d664906f6224b80233910ec5bd498060) | 78 | 9f9aff84d664906f6224b80233910ec5bd498060 | 15 | 2643 | 6.4201 | 412 | 0 | 0 | 308 |
-| [habamax/vim-shout](https://github.com/habamax/vim-shout/tree/df63145b05c73e610739a2ebce4280a5389e7794) | 30 | df63145b05c73e610739a2ebce4280a5389e7794 | 4 | 424 | 0.6262 | 677 | 0 | 0 | 53 |
-| [girishji/easyjump.vim](https://github.com/girishji/easyjump.vim/tree/7be7e1b6e8000971d0f6ef9e8480f86094f56635) | 19 | 7be7e1b6e8000971d0f6ef9e8480f86094f56635 | 1 | 262 | 1.0859 | 241 | 0 | 0 | 46 |
-| [bfrg/vim-fzy](https://github.com/bfrg/vim-fzy/tree/ddce9886912780c3cba36b2fee25df08b98b34a3) | 17 | ddce9886912780c3cba36b2fee25df08b98b34a3 | 3 | 359 | 1.0825 | 332 | 2 | 0 | 2 |
-| [bfrg/vim-qf-history](https://github.com/bfrg/vim-qf-history/tree/742990e2cb8a68ddc47523ee6516475a6a55eedf) | 12 | 742990e2cb8a68ddc47523ee6516475a6a55eedf | 2 | 174 | 0.5956 | 292 | 0 | 0 | 1 |
-| Total | | | 72 | 10671 | 24.3901 | 438 | 2 | 18 | 1336 |
+| [vim-fuzzbox/fuzzbox.vim](https://github.com/vim-fuzzbox/fuzzbox.vim/tree/d757bb71d33e9a754edc9588b315cee173584b07) | 167 | d757bb71d33e9a754edc9588b315cee173584b07 | 41 | 5932 | 13.1975 | 449 | 0 | 10 | 858 |
+| [monkoose/vim9-stargate](https://github.com/monkoose/vim9-stargate/tree/b87f9e6f534de5cc261205f6fc7716ec1af28e3a) | 124 | b87f9e6f534de5cc261205f6fc7716ec1af28e3a | 6 | 877 | 1.5757 | 557 | 0 | 8 | 68 |
+| [habamax/vim-dir](https://github.com/habamax/vim-dir/tree/9f9aff84d664906f6224b80233910ec5bd498060) | 78 | 9f9aff84d664906f6224b80233910ec5bd498060 | 15 | 2643 | 6.5456 | 404 | 0 | 0 | 308 |
+| [habamax/vim-shout](https://github.com/habamax/vim-shout/tree/df63145b05c73e610739a2ebce4280a5389e7794) | 30 | df63145b05c73e610739a2ebce4280a5389e7794 | 4 | 424 | 0.6370 | 666 | 0 | 0 | 53 |
+| [girishji/easyjump.vim](https://github.com/girishji/easyjump.vim/tree/7be7e1b6e8000971d0f6ef9e8480f86094f56635) | 19 | 7be7e1b6e8000971d0f6ef9e8480f86094f56635 | 1 | 262 | 1.1092 | 236 | 0 | 0 | 46 |
+| [bfrg/vim-fzy](https://github.com/bfrg/vim-fzy/tree/ddce9886912780c3cba36b2fee25df08b98b34a3) | 17 | ddce9886912780c3cba36b2fee25df08b98b34a3 | 3 | 359 | 1.0992 | 327 | 0 | 0 | 0 |
+| [bfrg/vim-qf-history](https://github.com/bfrg/vim-qf-history/tree/742990e2cb8a68ddc47523ee6516475a6a55eedf) | 12 | 742990e2cb8a68ddc47523ee6516475a6a55eedf | 2 | 174 | 0.5989 | 291 | 0 | 0 | 1 |
+| Total | | | 72 | 10671 | 24.7631 | 431 | 0 | 18 | 1334 |
