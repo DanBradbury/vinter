@@ -1280,6 +1280,10 @@ module Vinter
                             current_token[:type] == :script_local ||
                             current_token[:type] == :builtin_funcs)
           loop_var = advance
+          if current_token&.dig(:type) == :colon
+            advance
+            loop_var = loop_var.merge(var_type: parse_type)
+          end
         else
           add_error("Expected identifier as for loop variable")
         end
@@ -1659,9 +1663,14 @@ module Vinter
       left = parse_unary_expression
 
       # Handle multi-line expressions where operators may appear at line beginnings
-      while current_token &&
-            (current_token[:type] == :operator ||
-             (peek_token && peek_token[:type] == :operator && current_token[:type] == :whitespace))
+      loop do
+        if current_token&.dig(:type) == :comment
+          following = @position
+          following += 1 while @tokens[following]&.dig(:type) == :comment
+          @position = following if @tokens[following]&.dig(:type) == :operator
+        end
+        break unless current_token && (current_token[:type] == :operator ||
+          (current_token[:type] == :whitespace && peek_token&.dig(:type) == :operator))
 
         break if current_token[:value] == '|'
 

@@ -88,6 +88,21 @@ RSpec.describe Vinter::Parser do
           expect(value[:left]).to include(operator: '&&', right: include(operator: '<?'))
         end
 
+        it 'keeps continued syntax region patterns together' do
+          result = parse.call("vim9script\nsyntax region Box\n  \\ start=/│/\n  \\ end=/┘|┐/\nvar after = 2")
+          expect(result.values_at(:errors, :warnings)).to eq([[], []])
+          region, following = result[:ast][:body].drop(1)
+          expect(region[:args]).to include('start=/│/', 'end=/┘|┐/')
+          expect(following[:name]).to eq('after')
+        end
+
+        it 'parses typed loops and a condition continued after a comment' do
+          source = "for lang: string in ['vim']\nif (lang == 'vim'\n# second alternative\n|| lang == 'vi')\nbreak\nendif\nendfor"
+          result = parse.call(source)
+          expect(result.values_at(:errors, :warnings)).to eq([[], []])
+          expect(result[:ast][:body].first[:loop_var][:var_type]).to eq('string')
+        end
+
         %w[syn syntax].each do |command|
           it "parses Unicode match patterns and preserves commands following #{command}" do
             result = parse.call("vim9script\n#{command} match Border /│|─/ contained | echo 1\nvar after = 2")

@@ -671,6 +671,34 @@ module Vinter
       %w[let const set setlocal for if elseif while].include?(line_tokens.last[:value])
     end
 
+    def tokenize_syntax_arguments
+      loop do
+        rest = @input[@position..]
+        if (continuation = rest.match(/\A[ \t]*\r?\n([ \t]*)\\/))
+          @position += continuation.end(0)
+          @line_num += 1
+          @column = continuation[1].length + 2
+          @tokens << { type: :line_continuation, value: "\\", line: @line_num, column: @column - 1 }
+          next
+        end
+        break if rest.empty? || rest.start_with?("\r", "\n", '|')
+
+        if (space = rest.match(/\A[ \t]+/))
+          @position += space.end(0)
+          @column += space.end(0)
+          next
+        end
+
+        # Match a delimited pattern, including region start=/.../ arguments.
+        pattern = rest.match(/\A(?:(?:start|end|skip)=)?([^\w\s\\|])(?:\\[^\r\n]|(?!\1)[^\r\n])*?\1/)
+        word = pattern ? pattern[0] : rest[/\A(?:\\[^\r\n]|[^\s|])+/]
+        break unless word
+        @tokens << { type: pattern ? :regex : :identifier, value: word, line: @line_num, column: @column }
+        @position += word.length
+        @column += word.length
+      end
+    end
+
     def tokenize
       until @position >= @input.length
         chunk = @input[@position..-1]
@@ -692,6 +720,20 @@ module Vinter
           @tokens << { type: :comment, value: comment, line: @line_num, column: @column }
           @position += comment.length
           @column += comment.length
+          next
+        end
+
+        # Patterns in syntax definitions use Ex quoting and can contain
+        # characters that would start comments or strings in Vimscript.
+        if (line_start || @tokens.last&.dig(:value) == '|') &&
+           (header = chunk.match(/\A(syn(?:tax)?)[ \t]+(match|region|keyword|cluster)\b[ \t]+(\w+)/))
+          command, subcommand, group = header.captures
+          @tokens << { type: :keyword, value: command == 'syn' ? 'syntax' : command, line: @line_num, column: @column }
+          @tokens << { type: :identifier, value: subcommand, line: @line_num, column: @column + header.begin(2) }
+          @tokens << { type: :identifier, value: group, line: @line_num, column: @column + header.begin(3) }
+          @position += header.end(0)
+          @column += header.end(0)
+          tokenize_syntax_arguments
           next
         end
 
