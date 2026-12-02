@@ -108,3 +108,12 @@ ruby script/plugin-benchmark.rb /tmp/vim9-stargate /tmp/vim9-limelight > reports
 
 For later runs, update the checkouts first. Pass additional checkout paths to
 expand coverage. Use the same machine and revisions for speed comparisons.
+
+Exclude a plugin revision from the published corpus when Vim rejects a scanned
+file or fails to compile a function in it, including test fixtures. Recheck the
+failure before adding a newer revision. Two revisions excluded using Vim 9.2:
+
+- `Bakudankun/qline.vim@e51daab` — compiling the palette code reaches
+  `GetLightlinePalette()` and raises E1027 (missing return statement).
+- `ubaldot/vim9-conversion-aid@a2a49e6` — Vim rejects eight scoped variable
+  declarations in `test/expected_script.vim` (E1268 and E1069).

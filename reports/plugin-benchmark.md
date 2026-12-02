@@ -2,7 +2,7 @@
 
 2026-12-02T13:31:09Z · Vinter 0.7.0 · Ruby 4.0.6 · arm64-darwin25
 
-All 39 plugins had more than 10 GitHub stars at selection time. Vinter source revision: `2dd49a2`.
+All 37 plugins had more than 10 GitHub stars at selection time. Vinter source revision: `2dd49a2`.
 
 Physical lines include comments and blanks in .vim files with a vim9script declaration on line 1. Single-process wall time includes file reads and linting. Discovery and line counting are excluded. Findings are Vinter diagnostics.
 
@@ -19,7 +19,6 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [Eliot00/git-lens.vim](https://github.com/Eliot00/git-lens.vim/tree/6c22e05c3e43bbe6e2cdc02bbc2978886e50e27c) | 69 | 6c22e05c3e43bbe6e2cdc02bbc2978886e50e27c | 2 | 360 | 0.9284 | 388 | 0 | 0 | 19 |
 | [girishji/autosuggest.vim](https://github.com/girishji/autosuggest.vim/tree/cef62ad9e29a0516aa3933e3c896c9f9c60bb70b) | 62 | cef62ad9e29a0516aa3933e3c896c9f9c60bb70b | 3 | 879 | 2.1941 | 401 | 0 | 0 | 122 |
 | [bfrg/vim-qf-preview](https://github.com/bfrg/vim-qf-preview/tree/4e6a43ddbab7ebf3c586734727b1ef75155d4c3b) | 55 | 4e6a43ddbab7ebf3c586734727b1ef75155d4c3b | 2 | 289 | 1.1208 | 258 | 0 | 2 | 5 |
-| [Bakudankun/qline.vim](https://github.com/Bakudankun/qline.vim/tree/e51daab679720c081751b0ce4e6c36c2b7a891d2) | 43 | e51daab679720c081751b0ce4e6c36c2b7a891d2 | 9 | 1051 | 2.4270 | 433 | 5 | 1 | 27 |
 | [ubaldot/vim-replica](https://github.com/ubaldot/vim-replica/tree/22af3c7aea32c3fbc00a7a3835f5b959cd7239f8) | 31 | 22af3c7aea32c3fbc00a7a3835f5b959cd7239f8 | 13 | 2963 | 6.4059 | 463 | 0 | 9 | 130 |
 | [habamax/vim-shout](https://github.com/habamax/vim-shout/tree/df63145b05c73e610739a2ebce4280a5389e7794) | 30 | df63145b05c73e610739a2ebce4280a5389e7794 | 4 | 424 | 0.6407 | 662 | 0 | 0 | 53 |
 | [bfrg/vim-qf-diagnostics](https://github.com/bfrg/vim-qf-diagnostics/tree/58885da2da4ca8ff84ca2fd4e9657037a1d95c88) | 29 | 58885da2da4ca8ff84ca2fd4e9657037a1d95c88 | 4 | 732 | 1.8136 | 404 | 0 | 0 | 14 |
@@ -34,7 +33,6 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [yegappan/fileselect](https://github.com/yegappan/fileselect/tree/d20310d043fd37e7eb1721953c9fec7cb11015f8) | 18 | d20310d043fd37e7eb1721953c9fec7cb11015f8 | 1 | 372 | 0.9786 | 380 | 0 | 0 | 2 |
 | [habamax/vim-nod](https://github.com/habamax/vim-nod/tree/93279228bb5c10516887252142e7581db2103980) | 18 | 93279228bb5c10516887252142e7581db2103980 | 5 | 1570 | 10.1355 | 155 | 0 | 0 | 0 |
 | [bfrg/vim-fzy](https://github.com/bfrg/vim-fzy/tree/ddce9886912780c3cba36b2fee25df08b98b34a3) | 17 | ddce9886912780c3cba36b2fee25df08b98b34a3 | 3 | 359 | 1.0510 | 342 | 0 | 0 | 0 |
-| [ubaldot/vim9-conversion-aid](https://github.com/ubaldot/vim9-conversion-aid/tree/a2a49e64f9693261b524af0d2ac4c33def2eee84) | 17 | a2a49e64f9693261b524af0d2ac4c33def2eee84 | 6 | 403 | 0.4887 | 825 | 8 | 24 | 81 |
 | [greeschenko/vim9-ollama](https://github.com/greeschenko/vim9-ollama/tree/573c66b7288f4d1f993f6ef88a3703f2120487ed) | 15 | 573c66b7288f4d1f993f6ef88a3703f2120487ed | 2 | 417 | 0.5824 | 716 | 0 | 0 | 35 |
 | [errael/splice9](https://github.com/errael/splice9/tree/b4d21d0577e12092fe15bcc509cf814f6f74fd06) | 15 | b4d21d0577e12092fe15bcc509cf814f6f74fd06 | 18 | 5602 | 11.2630 | 497 | 0 | 11 | 244 |
 | [habamax/vim-ii](https://github.com/habamax/vim-ii/tree/0619ee7560088dc364a0b0cd1566b230c8893867) | 14 | 0619ee7560088dc364a0b0cd1566b230c8893867 | 5 | 385 | 0.7143 | 539 | 0 | 0 | 55 |
@@ -47,4 +45,4 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [ShayHill/vim9-focalpoint](https://github.com/ShayHill/vim9-focalpoint/tree/c614e77da7d9bb37b24348d5cc90f27f005e111c) | 11 | c614e77da7d9bb37b24348d5cc90f27f005e111c | 2 | 704 | 1.1427 | 616 | 0 | 1 | 60 |
 | [girishji/ngram-complete.vim](https://github.com/girishji/ngram-complete.vim/tree/de89fc97f866bca277f8e5252d9c85f7ce95e600) | 11 | de89fc97f866bca277f8e5252d9c85f7ce95e600 | 4 | 219 | 0.4980 | 440 | 0 | 0 | 34 |
 | [nda-cunh/SupraPacman](https://github.com/nda-cunh/SupraPacman/tree/7db21080367e7ba4ffb0a6eace0724bbc6f9a18f) | 11 | 7db21080367e7ba4ffb0a6eace0724bbc6f9a18f | 15 | 1737 | 6.2178 | 279 | 14 | 1 | 24 |
-| Total |  |  | 339 | 65435 | 157.7174 | 415 | 54 | 145 | 4262 |
+| Total |  |  | 324 | 63981 | 154.8017 | 413 | 41 | 120 | 4154 |
