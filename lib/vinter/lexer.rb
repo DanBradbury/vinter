@@ -583,7 +583,7 @@ module Vinter
       #builtin_funcs: /\b(highlight||normal!|normal|filter|match|extend|redraw!|setbufline)\b/,
       type: /\b(number|list|dict|void|string)\b/,
       mode_command: /\b(?:normal|norm)(?:!)?(?!\w).*$/,
-      exec_command: /\b(?:execute|exec)\b(?!\().*$/,
+      exec_command: /\b(?:execute|exec|exe)\b(?!\().*$/,
       builtin_funcs: /\b(#{Regexp.union(BUILTINS).source})\b/,
       # Identifiers can include # and special characters
       heredoc: /=<</,
@@ -613,7 +613,7 @@ module Vinter
       command_separator: /\|/,
     }
 
-    CONTINUATION_OPERATORS = %w(. .. + - * / = == ==# ==? != > < >= <= && || ? : -> =>)
+    CONTINUATION_OPERATORS = %w(. .. + - * / = == ==# ==? != > < >= <= && || ?? ? : -> =>)
     def initialize(input)
       @vim9script = false
       @input = input
@@ -1034,7 +1034,7 @@ module Vinter
         end
 
         # Handle multi-character operators explicitly
-        if match = chunk.match(/\A(=~#|=~\?|=~|!~#|!~\?|!~|==#|==\?|==|!=#|!=\?|!=|=>\?|=>|>=#|>=\?|>=|<=#|<=\?|<=|->#|->\?|->|\.\.|\|\||&&)/)
+        if match = chunk.match(/\A(=~#|=~\?|=~|!~#|!~\?|!~|==#|==\?|==|!=#|!=\?|!=|=>\?|=>|>=#|>=\?|>=|<=#|<=\?|<=|->#|->\?|->|\.\.|\|\||&&|\?\?)/)
           @tokens << {
             type: :operator,
             value: match[0],

@@ -409,7 +409,9 @@ module Vinter
           nil
         end
       elsif current_token[:type] == :identifier
-        if %w[hi highlight].include?(current_token[:value])
+        if %w[lcd chdir cd tcd].include?(current_token[:value]) && peek_token&.dig(:type) != :paren_open
+          parse_command_line_call
+        elsif %w[hi highlight].include?(current_token[:value])
           parse_highlight_command
         elsif current_token[:value] == "echo"
           parse_echo_statement
@@ -492,7 +494,8 @@ module Vinter
       column = token[:column]
 
       # Extract the command or range
-      command = token[:value][1..] # Remove the leading ':'
+      command = token[:value].delete_prefix(':')
+      command = advance[:value] if command.empty? && current_token && current_token[:line] == line
 
       # Check if the command is a range (e.g., `:2`, `:$`)
       if command.match?(/^\d+$/) || command == '$'
@@ -506,7 +509,7 @@ module Vinter
 
       # Otherwise, it's a regular command (e.g., `:exe`)
       args = []
-      while current_token && current_token[:type] != :newline
+      while current_token && current_token[:line] == line && current_token[:value] != '|'
         args << current_token[:value]
         advance
       end
@@ -1362,6 +1365,10 @@ module Vinter
     end
 
     def parse_type
+      if current_token&.dig(:type) == :ellipsis
+        advance
+        return { type: :variadic_type, element_type: parse_type }
+      end
       if current_token && [:identifier, :keyword, :type].include?(current_token[:type])
         type_name = advance
 
@@ -1369,20 +1376,45 @@ module Vinter
         if current_token && current_token[:type] == :operator && current_token[:value] == '<'
           advance # Skip '<'
           inner_type = parse_type
-          expect(:operator) # This should be '>'
+          types = [inner_type]
+          while type_name[:value] == 'tuple' && current_token&.dig(:type) == :comma
+            advance
+            types << parse_type
+          end
+          if current_token&.dig(:value) == '>'
+            advance
+          else
+            add_error("Expected > after generic type")
+          end
 
           return {
             type: :generic_type,
             base_type: type_name[:value],
-            inner_type: inner_type,
+            inner_type: type_name[:value] == 'tuple' ? types : inner_type,
             line: type_name[:line],
             column: type_name[:column]
           }
         end
 
+        if type_name[:value] == 'func' && current_token&.dig(:type) == :paren_open
+          advance
+          parameters = []
+          until !current_token || current_token[:type] == :paren_close
+            parameters << parse_type
+            break unless current_token&.dig(:type) == :comma
+            advance
+          end
+          expect(:paren_close)
+          if current_token&.dig(:type) == :colon
+            advance
+            return_type = parse_type
+          end
+          return { type: :function_type, parameters: parameters, return_type: return_type }
+        end
+
         return type_name[:value]
       else
-        add_error("Expected type identifier: #{current_token[:value]}, #{current_token[:type]}")
+        add_error("Expected type identifier")
         advance
         return "unknown"
       end
@@ -1463,6 +1495,7 @@ module Vinter
       # Check if we've reached the end of the file, end of line, or a semicolon
       if @position < @tokens.length &&
          current_token &&
+         current_token[:line] == line && current_token[:value] != '|' &&
          current_token[:type] != :semicolon &&
          !(current_token[:type] == :keyword &&
            ['endif', 'endwhile', 'endfor', 'endfunction', 'endfunc'].include?(current_token[:value]))
@@ -1553,7 +1586,7 @@ module Vinter
       expr = parse_binary_expression
 
       # Check if this is a ternary expression
-      if current_token && (current_token[:type] == :question_mark && peek_token[:type] != :question_mark || (current_token[:type] == :operator && current_token[:value] == '?'))
+      if current_token && (current_token[:type] == :question_mark && peek_token&.dig(:type) != :question_mark || (current_token[:type] == :operator && current_token[:value] == '?'))
         question_token = advance # Skip '?'
         while current_token && current_token[:value] != ':'
           advance
@@ -1731,6 +1764,9 @@ module Vinter
           else
             expr = { type: :identifier, name: token[:value], line: line, column: column }
           end
+        elsif token[:value] == 'call' && peek_token&.dig(:type) == :paren_open
+          advance
+          expr = parse_function_call('call', line, column)
         elsif token[:value] == 'command'
           advance
         elsif token[:value] == 'return'
@@ -1900,6 +1936,15 @@ module Vinter
         else
           advance
           expr = parse_expression
+          if current_token&.dig(:type) == :comma
+            elements = [expr]
+            while current_token&.dig(:type) == :comma
+              advance
+              break if current_token&.dig(:type) == :paren_close
+              elements << parse_expression
+            end
+            expr = { type: :tuple_literal, elements: elements, line: line, column: column }
+          end
           expect(:paren_close)
         end
       when :bracket_open
@@ -2025,7 +2070,7 @@ module Vinter
         # Check for indexing with brackets
         elsif current_token[:type] == :bracket_open
           bracket_token = advance # Skip '['
-          index_expr = parse_expression
+          index_expr = parse_expression unless current_token&.dig(:type) == :colon
 
           # Add support for list slicing with colon
           end_index = nil
@@ -2043,8 +2088,8 @@ module Vinter
               end_index = parse_expression
             end
           # handles array assignment [a,b] = split(thing)
-          elsif current_token[:type] == :comma
-            while current_token[:type] == :comma
+          elsif current_token && current_token[:type] == :comma
+            while current_token && current_token[:type] == :comma
               advance
               parse_expression
             end
@@ -2160,62 +2205,33 @@ module Vinter
     end
 
     def is_lambda_expression
-      # Save the current position
-      original_position = @position
+      # Inspect the signature without changing the expression parser's position.
+      index = @position + 1
+      depth = 1
+      while (token = @tokens[index])
+        depth += 1 if token[:type] == :paren_open || (token[:type] == :builtin_funcs && token[:value].end_with?('('))
+        depth -= 1 if token[:type] == :paren_close
+        index += 1
+        break if depth.zero?
+      end
+      return false unless depth.zero?
+      return true if @tokens[index]&.dig(:value) == '=>'
+      return false unless @tokens[index]&.dig(:type) == :colon
 
-      # Skip the opening parenthesis
-      advance if current_token && current_token[:type] == :paren_open
-
-      # Check for a parameter list followed by => or ): =>
-      has_params = false
-      has_arrow = false
-
-      # Skip past parameters
-      loop do
-        break if !current_token
-
-        if current_token[:type] == :identifier
-          has_params = true
-          advance
-
-          # Either comma for another parameter, or close paren
-          if current_token && current_token[:type] == :comma
-            advance
-          elsif current_token && current_token[:type] == :paren_close
-            advance
-            break
-          else
-            # Not a valid lambda parameter list
-            break
-          end
-        elsif current_token[:type] == :paren_close
-          # Empty parameter list is valid
-          advance
-          break
-        else
-          # Not a valid lambda parameter list
-          break
+      # A typed lambda has a return type between the closing paren and arrow.
+      index += 1
+      return false unless [:identifier, :type].include?(@tokens[index]&.dig(:type))
+      index += 1
+      if @tokens[index]&.dig(:value) == '<'
+        nesting = 0
+        while (part = @tokens[index])
+          nesting += 1 if part[:value] == '<'
+          nesting -= 1 if part[:value] == '>'
+          index += 1
+          break if nesting.zero?
         end
       end
-
-      # After parameters, check for either => or ): =>
-      if current_token
-        if current_token[:type] == :operator && current_token[:value] == '=>'
-          has_arrow = true
-        elsif current_token[:type] == :colon
-          # There might be a return type annotation
-          advance
-          # Skip the type
-          advance if current_token && [:identifier, :keyword].include?(current_token[:type])
-          # Check for the arrow
-          has_arrow = current_token && current_token[:type] == :operator && current_token[:value] == '=>'
-        end
-      end
-
-      # Reset position to where we started
-      @position = original_position
-
-      return has_arrow && (has_params || peek_token&.dig(:type) == :paren_close)
+      @tokens[index]&.dig(:value) == '=>'
     end
 
     def parse_vim_lambda(line, column)
@@ -2988,7 +3004,7 @@ module Vinter
           advance # Skip the '='
 
           # Get the value (number or identifier)
-          if current_token && (current_token[:type] == :number || current_token[:type] == :identifier) || current_token[:type] == :operator
+          if current_token && [:number, :identifier, :operator, :question_mark].include?(current_token[:type])
             attribute += "=#{current_token[:value]}"
             attributes << attribute
             advance
@@ -3305,14 +3321,7 @@ module Vinter
         pattern = ''
         pattern_tokens = []
 
-        # Collect all tokens until we hit a newline or a statement
-        while @position < @tokens.length
-          if !current_token ||
-             (current_token[:type] == :whitespace && current_token[:value].include?("\n")) ||
-             current_token[:type] == :comment
-            break
-          end
-
+        while current_token && current_token[:line] == catch_line && current_token[:type] != :comment && current_token[:value] != '|'
           pattern_tokens << current_token
           pattern += current_token[:value]
           advance
@@ -3717,7 +3726,9 @@ module Vinter
         advance # Skip '='
 
         # Special handling for foldmarker and similar options that use brace notation
-        if option_name == 'foldmarker' && current_token && current_token[:type] == :brace_open
+        if !current_token || current_token[:line] != line || current_token[:value] == '|'
+          value = ''
+        elsif option_name == 'foldmarker' && current_token && current_token[:type] == :brace_open
           # Parse as special brace sequence value (e.g., {{{,}}})
           value = parse_brace_sequence_value
         # Special handling for comma-separated option values

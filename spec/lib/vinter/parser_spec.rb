@@ -39,6 +39,34 @@ RSpec.describe Vinter::Parser do
       end
 
       describe 'plugin expression regressions' do
+        it 'parses falsy fallback inside an open-start slice' do
+          result = parse.call('return items[ : (limit ?? 3)]')
+          expect(result[:errors]).to be_empty
+          slice = result[:ast][:body].first[:value]
+          expect(slice).to include(type: :slice_access, start_index: nil)
+          expect(slice[:end_index]).to include(type: :binary_expression, operator: '??')
+        end
+
+        it 'parses a typed lambda and a variadic tuple return type' do
+          result = parse.call("def Pair(): tuple<string, ...list<string>>\nreturn ('x', ['y'])\nenddef\nreturn (e: dict<any>): string => e.name")
+          expect(result[:errors]).to be_empty
+          definition, ret = result[:ast][:body]
+          expect(definition[:body].first[:value][:type]).to eq(:tuple_literal)
+          expect(ret[:value]).to include(type: :lambda_expression, return_type: 'string')
+        end
+
+        it 'preserves the statements following empty Ex arguments and catch patterns' do
+          result = parse.call("set t_ve=\ntry\nexe 'lcd' b:dir_cwd\ncatch\nreturn\nfinally\nlcd -\nendtry\nreturn 1")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].map { |n| n[:type] }).to eq(%i[set_command try_statement return_statement])
+        end
+
+        it 'accepts an optional command argument and a declared function type' do
+          result = parse.call("var Format: func(dict<any>): string\ncommand! -nargs=? Dir echo <q-args>")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].first[:var_type_annotation]).to include(type: :function_type, return_type: 'string')
+        end
+
         it 'distinguishes dictionary keys from namespace values' do
           result = parse.call('return {t: t:, g: g:}')
           expect(result[:errors]).to be_empty
