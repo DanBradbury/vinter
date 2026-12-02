@@ -1912,8 +1912,7 @@ module Vinter
           line: line,
           column: column
         }
-      when :buffer_local
-        # Handle script-local variables/functions (like s:var)
+      when :buffer_local, :window_local, :tab_local
         advance
 
         # Check if this is a function call
@@ -1922,7 +1921,7 @@ module Vinter
         end
 
         expr = {
-          type: :buffer_local,
+          type: token[:type],
           name: token[:value],
           line: line,
           column: column
@@ -2442,13 +2441,18 @@ module Vinter
               param_type = parse_type
             end
 
-            params << {
+            param = {
               type: :parameter,
               name: param_name,
               param_type: param_type,
               line: param_token[:line],
               column: param_token[:column]
             }
+            if current_token&.dig(:type) == :operator && current_token[:value] == '='
+              advance
+              param[:default] = parse_expression
+            end
+            params << param
           else
             @errors << {
               message: "Expected parameter name in lambda expression",

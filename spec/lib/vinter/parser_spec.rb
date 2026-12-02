@@ -39,6 +39,24 @@ RSpec.describe Vinter::Parser do
       end
 
       describe 'plugin expression regressions' do
+        it 'reads window- and tab-local dictionary members in expressions' do
+          result = parse.call("vim9script\nif w:tabs.nr == t:tabs.nr\nendif")
+          expect(result[:errors]).to be_empty
+          expr = result[:ast][:body].last.fetch(:condition)
+          expect(expr[:left]).to include(property: 'nr', object: include(type: :window_local, name: 'w:tabs'))
+          expect(expr[:right]).to include(property: 'nr', object: include(type: :tab_local, name: 't:tabs'))
+        end
+
+        it 'parses defaults on inferred and typed lambda parameters' do
+          result = parse.call("vim9script\nvar Fn = (x = [1, 2], flag: bool = false) => x")
+          expect(result[:errors]).to be_empty
+          fn = result[:ast][:body].last.fetch(:initializer)
+          first, second = fn.fetch(:params)
+          expect(first[:default].fetch(:elements).map { |item| item[:value] }).to eq(%w[1 2])
+          expect(second).to include(name: 'flag', param_type: 'bool', default: include(name: 'false'))
+          expect(fn[:body]).to include(name: 'x')
+        end
+
         it 'preserves terminal mapping text and parses the following statement' do
           rhs = '<c-w>:<c-u>call fzy#Stop()<cr>'
           result = parse.call("vim9script\ntnoremap <silent> <buffer> <c-c> #{rhs}\nvar after = 1")
