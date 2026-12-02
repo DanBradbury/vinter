@@ -1296,7 +1296,7 @@ module Vinter
         advance
       end
 
-      if current_token && [:identifier, :global_variable].include?(current_token[:type])
+      if current_token && [:identifier, :global_variable, :type].include?(current_token[:type])
         name = advance
       end
       #name = expect(:identifier)
@@ -2814,44 +2814,20 @@ module Vinter
       line = token[:line]
       column = token[:column]
 
-      # Handle 'import autoload'
-      is_autoload = false
-      module_name = nil
+      is_autoload = current_token&.dig(:value) == 'autoload'
+      module_name = advance[:value] if is_autoload
       path = nil
 
-      if current_token && current_token[:type] == :identifier && current_token[:value] == 'autoload'
-        is_autoload = true
-        module_name = advance[:value]  # Store "autoload" as the module name
-
-        # After "autoload" keyword, expect a string path
-        if current_token && current_token[:type] == :string
-          path = current_token[:value]
-          advance
-        else
-          @errors << {
-            message: "Expected string path after 'autoload'",
-            position: @position,
-            line: current_token ? current_token[:line] : 0,
-            column: current_token ? current_token[:column] : 0
-          }
-        end
+      if !current_token || current_token[:line] != line ||
+         current_token[:type] == :comment || current_token[:value] == 'as'
+        add_error("Expected import path expression", token)
       else
-        # Regular import with a string path
-        if current_token && current_token[:type] == :string
-          path = current_token[:value]
-
-          # Extract module name from the path
-          # This is simplified logic - you might need more complex extraction
-          module_name = path.gsub(/['"]/, '').split('/').last.split('.').first
-
-          advance
+        expression = parse_expression
+        if expression && expression[:token_type] == :string
+          path = expression[:value]
+          module_name ||= File.basename(path[1...-1]).split('.').first
         else
-          # Handle other import formats
-          module_expr = parse_expression()
-          if module_expr && module_expr[:type] == :literal && module_expr[:token_type] == :string
-            path = module_expr[:value]
-            module_name = path.gsub(/['"]/, '').split('/').last.split('.').first
-          end
+          path = expression
         end
       end
 

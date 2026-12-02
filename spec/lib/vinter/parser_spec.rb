@@ -49,6 +49,31 @@ RSpec.describe Vinter::Parser do
           expect(following).to include(type: :variable_declaration, name: 'after')
         end
 
+        it 'parses computed autoload paths and keeps their aliases' do
+          result = parse.call(<<~VIM)
+            import autoload Rlib('util/log.vim') as Log
+            import autoload config.Rlib('util/lists.vim') as Lists
+            var after = 1
+          VIM
+          expect(result[:errors]).to be_empty
+          log, lists, following = result[:ast][:body]
+          expect(log).to include(is_autoload: true, as_name: 'Log', path: include(type: :function_call, name: 'Rlib'))
+          expect(lists).to include(is_autoload: true, as_name: 'Lists', path: include(type: :call_expression))
+          expect(following).to include(type: :variable_declaration, name: 'after')
+        end
+
+        it 'reports a missing autoload path without consuming the next statement' do
+          result = parse.call("import autoload\nvar after = 1")
+          expect(result[:errors]).to include(include(message: 'Expected import path expression'))
+          expect(result[:ast][:body].last).to include(name: 'after')
+        end
+
+        it 'parses an enum string method with its declared return type' do
+          result = parse.call("enum Item\n One\n def string(): string\n return this.name\n enddef\nendenum")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body]).to include(include(type: :def_function, name: 'string', return_type: 'string'))
+        end
+
         it 'parses falsy fallback inside an open-start slice' do
           result = parse.call('return items[ : (limit ?? 3)]')
           expect(result[:errors]).to be_empty
