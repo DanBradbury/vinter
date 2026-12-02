@@ -48,7 +48,7 @@ RSpec.describe Vinter::Parser do
         end
 
         it 'parses a typed lambda and a variadic tuple return type' do
-          result = parse.call("def Pair(): tuple<string, ...list<string>>\nreturn ('x', ['y'])\nenddef\nreturn (e: dict<any>): string => e.name")
+          result = parse.call("def Pair(): tuple<string, ...list<string>>\nreturn ('x', 'y')\nenddef\nreturn (e: dict<any>): string => e.name")
           expect(result[:errors]).to be_empty
           definition, ret = result[:ast][:body]
           expect(definition[:body].first[:value][:type]).to eq(:tuple_literal)
