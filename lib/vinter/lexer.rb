@@ -695,6 +695,18 @@ module Vinter
           next
         end
 
+        # Terminal mappings contain literal key sequences and Ex command text.
+        # Tokenizing their RHS as Vim expressions changes its meaning.
+        if (line_start || @tokens.last&.dig(:value) == '|') &&
+           (mapping = chunk.match(/\A(tnoremap|tmap)(?=[ \t]|\r?$)((?:\\[^\r\n]|\x16[^\r\n]|[^|\r\n])*)/))
+          command, arguments = mapping.captures
+          @tokens << { type: :terminal_mapping, value: command, arguments: arguments,
+                       line: @line_num, column: @column }
+          @position += mapping[0].length
+          @column += mapping[0].length
+          next
+        end
+
         # --- Interpolated String Handling ---
         if chunk.start_with?("$'")
           i = 2

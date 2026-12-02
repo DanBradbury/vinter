@@ -39,6 +39,16 @@ RSpec.describe Vinter::Parser do
       end
 
       describe 'plugin expression regressions' do
+        it 'preserves terminal mapping text and parses the following statement' do
+          rhs = '<c-w>:<c-u>call fzy#Stop()<cr>'
+          result = parse.call("vim9script\ntnoremap <silent> <buffer> <c-c> #{rhs}\nvar after = 1")
+          expect(result[:errors]).to be_empty
+          mapping, following = result[:ast][:body].drop(1)
+          expect(mapping).to include(type: :mapping_statement, command: 'tnoremap',
+                                     options: %w[<silent> <buffer>], key_sequence: '<c-c>', target: rhs)
+          expect(following).to include(type: :variable_declaration, name: 'after')
+        end
+
         it 'parses falsy fallback inside an open-start slice' do
           result = parse.call('return items[ : (limit ?? 3)]')
           expect(result[:errors]).to be_empty

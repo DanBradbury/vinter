@@ -312,6 +312,19 @@ module Vinter
         return nil
       end
 
+      if current_token[:type] == :terminal_mapping
+        token = advance
+        arguments = token[:arguments].lstrip
+        options = []
+        while (option = arguments.match(/\A<(?:buffer|nowait|silent|script|expr|unique|special)>[ \t]*/i))
+          options << option[0].rstrip
+          arguments = option.post_match
+        end
+        key, target = arguments.split(/[ \t]+/, 2)
+        return { type: :mapping_statement, command: token[:value], options: options,
+                 key_sequence: key, target: target.to_s, line: token[:line], column: token[:column] }
+      end
+
       # Add case for mapping commands
       if current_token[:type] == :keyword &&
          ['nnoremap', 'nmap', 'inoremap', 'imap', 'vnoremap', 'vmap',
