@@ -1,13 +1,14 @@
 # Vinter plugin benchmark
 
-2026-12-02T16:36:15Z · Vinter 0.7.0 · Ruby 4.0.6 · arm64-darwin25
+2026-12-02T16:49:19Z · Vinter 0.7.0 · Ruby 4.0.6 · arm64-darwin25
 
-All 41 plugins had more than 10 GitHub stars at selection time. Vinter source revision: `a543b0f`.
+All 44 plugins had more than 10 GitHub stars at selection time. Vinter source revision: `a543b0f`. Timings for the original 41 checkouts come from the preceding full run.
 
 Physical lines include comments and blanks in .vim files with a vim9script declaration on line 1. Single-process wall time includes file reads and linting. Discovery and line counting are excluded. Findings are Vinter diagnostics.
 
 | Checkout | Stars | Revision | Files | LOC | Seconds | LOC/s | Errors | Warnings | All findings |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| [yegappan/lsp](https://github.com/yegappan/lsp/tree/dbd22f8cb72634b2e1f8aafb4cfcfd66d95334ff) | 792 | dbd22f8cb72634b2e1f8aafb4cfcfd66d95334ff | 43 | 25159 | 67.3148 | 374 | 5 | 41 | 1673 |
 | [girishji/vimcomplete](https://github.com/girishji/vimcomplete/tree/9ee70e58373bb7fa0219db8cb04dddfec149db4f) | 180 | 9ee70e58373bb7fa0219db8cb04dddfec149db4f | 15 | 2235 | 6.0356 | 370 | 0 | 2 | 257 |
 | [vim-fuzzbox/fuzzbox.vim](https://github.com/vim-fuzzbox/fuzzbox.vim/tree/d757bb71d33e9a754edc9588b315cee173584b07) | 167 | d757bb71d33e9a754edc9588b315cee173584b07 | 41 | 5932 | 13.4115 | 442 | 0 | 10 | 859 |
 | [DanBradbury/copilot-chat.vim](https://github.com/DanBradbury/copilot-chat.vim/tree/c7342e476e562282a11b683705c773a9fc49c505) | 135 | c7342e476e562282a11b683705c773a9fc49c505 | 11 | 1374 | 3.3943 | 405 | 0 | 2 | 112 |
@@ -19,6 +20,7 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [Eliot00/git-lens.vim](https://github.com/Eliot00/git-lens.vim/tree/6c22e05c3e43bbe6e2cdc02bbc2978886e50e27c) | 69 | 6c22e05c3e43bbe6e2cdc02bbc2978886e50e27c | 2 | 360 | 0.9208 | 391 | 0 | 0 | 19 |
 | [girishji/autosuggest.vim](https://github.com/girishji/autosuggest.vim/tree/cef62ad9e29a0516aa3933e3c896c9f9c60bb70b) | 62 | cef62ad9e29a0516aa3933e3c896c9f9c60bb70b | 3 | 879 | 2.2159 | 397 | 0 | 0 | 122 |
 | [bfrg/vim-qf-preview](https://github.com/bfrg/vim-qf-preview/tree/4e6a43ddbab7ebf3c586734727b1ef75155d4c3b) | 55 | 4e6a43ddbab7ebf3c586734727b1ef75155d4c3b | 2 | 289 | 1.1375 | 254 | 0 | 2 | 5 |
+| [girishji/vimsuggest](https://github.com/girishji/vimsuggest/tree/540a417aa9339ed33f0533a1937f6f5d3ba417cf) | 53 | 540a417aa9339ed33f0533a1937f6f5d3ba417cf | 9 | 2916 | 7.5526 | 386 | 6 | 0 | 347 |
 | [ubaldot/vim-replica](https://github.com/ubaldot/vim-replica/tree/22af3c7aea32c3fbc00a7a3835f5b959cd7239f8) | 31 | 22af3c7aea32c3fbc00a7a3835f5b959cd7239f8 | 13 | 2963 | 6.4911 | 456 | 0 | 9 | 130 |
 | [habamax/vim-shout](https://github.com/habamax/vim-shout/tree/df63145b05c73e610739a2ebce4280a5389e7794) | 30 | df63145b05c73e610739a2ebce4280a5389e7794 | 4 | 424 | 0.6044 | 702 | 0 | 0 | 53 |
 | [bfrg/vim-qf-diagnostics](https://github.com/bfrg/vim-qf-diagnostics/tree/58885da2da4ca8ff84ca2fd4e9657037a1d95c88) | 29 | 58885da2da4ca8ff84ca2fd4e9657037a1d95c88 | 4 | 732 | 1.8419 | 397 | 0 | 0 | 14 |
@@ -39,6 +41,7 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [errael/splice9](https://github.com/errael/splice9/tree/b4d21d0577e12092fe15bcc509cf814f6f74fd06) | 15 | b4d21d0577e12092fe15bcc509cf814f6f74fd06 | 18 | 5602 | 11.5525 | 485 | 0 | 11 | 244 |
 | [habamax/vim-ii](https://github.com/habamax/vim-ii/tree/0619ee7560088dc364a0b0cd1566b230c8893867) | 14 | 0619ee7560088dc364a0b0cd1566b230c8893867 | 5 | 385 | 0.6943 | 555 | 0 | 0 | 57 |
 | [vim-jp/vim-vim9parser](https://github.com/vim-jp/vim-vim9parser/tree/9a302a5ee781eb915a1b54b3779b38437098724d) | 14 | 9a302a5ee781eb915a1b54b3779b38437098724d | 28 | 6905 | 14.3790 | 480 | 0 | 0 | 409 |
+| [ubaldot/vim-highlight-yanked](https://github.com/ubaldot/vim-highlight-yanked/tree/0e0ad60977b9a948f0db2ac1488eee70d242b527) | 14 | 0e0ad60977b9a948f0db2ac1488eee70d242b527 | 1 | 99 | 0.1392 | 711 | 0 | 0 | 12 |
 | [bfrg/vim-qf-history](https://github.com/bfrg/vim-qf-history/tree/742990e2cb8a68ddc47523ee6516475a6a55eedf) | 12 | 742990e2cb8a68ddc47523ee6516475a6a55eedf | 2 | 174 | 0.6058 | 287 | 0 | 0 | 1 |
 | [wolandark/vim-ez-emoji](https://github.com/wolandark/vim-ez-emoji/tree/1f06c54f82aa51e18feb8a230aa78067938ef196) | 12 | 1f06c54f82aa51e18feb8a230aa78067938ef196 | 1 | 270 | 0.9975 | 271 | 0 | 18 | 20 |
 | [yegappan/battleship](https://github.com/yegappan/battleship/tree/73ff195be451ee8a2613572bfb9104f25893f4f1) | 12 | 73ff195be451ee8a2613572bfb9104f25893f4f1 | 18 | 1807 | 4.3469 | 416 | 0 | 0 | 22 |
@@ -49,4 +52,4 @@ Physical lines include comments and blanks in .vim files with a vim9script decla
 | [ShayHill/vim9-focalpoint](https://github.com/ShayHill/vim9-focalpoint/tree/c614e77da7d9bb37b24348d5cc90f27f005e111c) | 11 | c614e77da7d9bb37b24348d5cc90f27f005e111c | 2 | 704 | 1.1292 | 623 | 0 | 1 | 60 |
 | [girishji/ngram-complete.vim](https://github.com/girishji/ngram-complete.vim/tree/de89fc97f866bca277f8e5252d9c85f7ce95e600) | 11 | de89fc97f866bca277f8e5252d9c85f7ce95e600 | 4 | 219 | 0.5148 | 425 | 0 | 0 | 34 |
 | [nda-cunh/SupraPacman](https://github.com/nda-cunh/SupraPacman/tree/7db21080367e7ba4ffb0a6eace0724bbc6f9a18f) | 11 | 7db21080367e7ba4ffb0a6eace0724bbc6f9a18f | 15 | 1737 | 6.1460 | 283 | 0 | 1 | 10 |
-| Total |  |  | 334 | 65198 | 153.2496 | 425 | 0 | 113 | 4237 |
+| Total |  |  | 387 | 93372 | 228.2562 | 409 | 11 | 154 | 6269 |
