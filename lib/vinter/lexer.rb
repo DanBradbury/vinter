@@ -583,7 +583,7 @@ module Vinter
       #builtin_funcs: /\b(highlight||normal!|normal|filter|match|extend|redraw!|setbufline)\b/,
       type: /\b(number|list|dict|void|string)\b/,
       mode_command: /\b(?:normal|norm)(?:!)?(?!\w).*$/,
-      exec_command: /\b(?:execute|exec|exe)\b(?!\().*$/,
+      exec_command: /\b(?:execute|exec|exe)\b(?![:(]).*$/,
       builtin_funcs: /\b(#{Regexp.union(BUILTINS).source})\b/,
       # Identifiers can include # and special characters
       heredoc: /=<</,
@@ -737,6 +737,15 @@ module Vinter
           next
         end
 
+        # Ex range commands have their own quoting (including marks such as
+        # '[ and search addresses). Keep the address out of expression lexing.
+        if line_start && (ex = chunk.match(/\A:(?:(?:[0-9$'])[^|\r\n]*?[ \t]+(?:substitute|sort)\b|substitute\b)(?:\\[^\r\n]|[^|\r\n])*/))
+          @tokens << { type: :ex_command_line, value: ex[0], line: @line_num, column: @column }
+          @position += ex[0].length
+          @column += ex[0].length
+          next
+        end
+
         # Terminal mappings contain literal key sequences and Ex command text.
         # Tokenizing their RHS as Vim expressions changes its meaning.
         if (line_start || @tokens.last&.dig(:value) == '|') &&
@@ -873,8 +882,8 @@ module Vinter
         end
 
         # Add special handling for command options in the tokenize method
-        if chunk.start_with?('<q-args>', '<f-args>', '<args>')
-          arg_token = chunk.match(/\A(<q-args>|<f-args>|<args>)/)[0]
+        if chunk.start_with?('<q-args>', '<f-args>', '<args>', '<q-mods>')
+          arg_token = chunk.match(/\A(<q-args>|<f-args>|<args>|<q-mods>)/)[0]
           @tokens << {
             type: :command_arg_placeholder,
             value: arg_token,

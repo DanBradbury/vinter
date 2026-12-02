@@ -88,6 +88,30 @@ RSpec.describe Vinter::Parser do
           expect(value[:left]).to include(operator: '&&', right: include(operator: '<?'))
         end
 
+        it 'parses command-like names in parameter, dictionary and expression contexts' do
+          source = "def Read(exe: string, call: dict<any>): dict<any>\nwincmd =\nvar n = 1\nreturn {number: n, value: call.vars}\nenddef"
+          result = parse.call(source)
+          expect(result[:errors]).to be_empty
+          function = result[:ast][:body].first
+          expect(function[:params].map { |p| p[:name] }).to eq(%w[exe call])
+          expect(function[:body].last[:value][:entries].map { |e| e[:key] }).to eq(%w[number value])
+        end
+
+        it 'keeps placeholders inside a multiline user-command body' do
+          result = parse.call("command! Demo {\n Show(<q-args>, <q-mods>)\n}\nvar after = 1")
+          expect(result[:errors]).to be_empty
+          cmd, following = result[:ast][:body]
+          expect(cmd[:implementation].last[:type]).to eq(:brace_close)
+          expect(following[:name]).to eq('after')
+        end
+
+        it 'accepts a typed loop pair followed by a range substitution' do
+          result = parse.call("for [i: number, line: string] in lines->items()\nendfor\n:1,$ substitute/x/y/\nvar after = 1")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].first[:loop_vars].map { |v| v[:var_type] }).to eq(%w[number string])
+          expect(result[:ast][:body].last[:name]).to eq('after')
+        end
+
         it 'keeps continued syntax region patterns together' do
           result = parse.call("vim9script\nsyntax region Box\n  \\ start=/│/\n  \\ end=/┘|┐/\nvar after = 2")
           expect(result.values_at(:errors, :warnings)).to eq([[], []])

@@ -139,7 +139,12 @@ module Vinter
                             current_token[:type] == :local_variable ||
                             current_token[:type] == :global_variable ||
                             current_token[:type] == :script_local)
-          loop_vars << advance
+          variable = advance
+          if current_token&.dig(:type) == :colon
+            advance
+            variable = variable.merge(var_type: parse_type)
+          end
+          loop_vars << variable
         else
           add_error("Expected identifier in for loop variables")
           break
@@ -247,6 +252,10 @@ module Vinter
     def parse_statement
       if !current_token
         return nil
+      end
+
+      if current_token[:type] == :ex_command_line
+        return advance
       end
 
       # Handle pipe as command separator
@@ -428,7 +437,7 @@ module Vinter
       elsif current_token[:type] == :identifier
         if current_token[:value] == 'type' && peek_token&.dig(:type) == :identifier
           parse_type_alias
-        elsif %w[lcd chdir cd tcd setl redraw quit cunmap abclear].include?(current_token[:value]) && peek_token&.dig(:type) != :paren_open
+        elsif %w[lcd chdir cd tcd setl redraw quit cunmap abclear wincmd].include?(current_token[:value]) && peek_token&.dig(:type) != :paren_open
           parse_command_line_call
         elsif current_token[:value] == 'syn' && peek_token&.dig(:type) == :identifier
           parse_syntax_command
@@ -1832,7 +1841,7 @@ module Vinter
         elsif token[:value] == 'call' && peek_token&.dig(:type) == :paren_open
           advance
           expr = parse_function_call('call', line, column)
-        elsif %w[source command].include?(token[:value])
+        elsif %w[source command call].include?(token[:value])
           advance
           expr = { type: :identifier, name: token[:value], line: line, column: column }
         elsif token[:value] == 'return'
@@ -2573,7 +2582,7 @@ module Vinter
         inline_colon = current_token[:type] == :namespace_prefix
         if inline_colon
           key = advance[:value].delete_suffix(':')
-        elsif [:string, :identifier, :keyword].include?(current_token[:type])
+        elsif [:string, :identifier, :keyword, :type].include?(current_token[:type])
           key = current_token[:value]
           advance  # Skip key
         else
@@ -3100,13 +3109,25 @@ module Vinter
       # Parse the command implementation - collect all remaining tokens as raw parts
       implementation_parts = []
       body_line = current_token ? @tokens[@position - 1][:line] : line
-      while current_token && current_token[:type] != :comment
-        if current_token[:line] != body_line
-          break unless [:line_continuation, :backslash].include?(current_token[:type])
-          body_line = current_token[:line]
+      block_body = current_token&.dig(:type) == :brace_open && current_token[:line] == body_line
+      depth = 0
+      while current_token
+        if !block_body
+          break if current_token[:type] == :comment
+          if current_token[:line] != body_line
+            break unless [:line_continuation, :backslash].include?(current_token[:type])
+            body_line = current_token[:line]
+          end
         end
-        implementation_parts << advance
+        part = advance
+        implementation_parts << part
+        if block_body
+          depth += 1 if part[:type] == :brace_open
+          depth -= 1 if part[:type] == :brace_close
+          break if depth.zero?
+        end
       end
+      add_error("Expected } after command body", token) if block_body && depth.positive?
 
       {
         type: :command_definition,
