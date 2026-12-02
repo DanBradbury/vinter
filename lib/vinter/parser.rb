@@ -339,7 +339,11 @@ module Vinter
         when 'if'
           parse_if_statement
         when 'command'
-          parse_command_definition
+          if peek_token&.dig(:value) == '->'
+            parse_expression_statement
+          else
+            parse_command_definition
+          end
         when 'while'
           parse_while_statement
         when 'for'
@@ -1753,7 +1757,7 @@ module Vinter
         2
       when '&&'  # Logical AND
         3
-      when '==', '!=', '>', '<', '>=', '<='  # Comparison
+      when /\A(?:==|!=|>=?|<=?|=~|!~)[#?]?\z/  # Comparison
         4
       when '+', '-'  # Addition, subtraction
         5
@@ -1817,11 +1821,9 @@ module Vinter
         elsif token[:value] == 'call' && peek_token&.dig(:type) == :paren_open
           advance
           expr = parse_function_call('call', line, column)
-        elsif token[:value] == 'source'
+        elsif %w[source command].include?(token[:value])
           advance
           expr = { type: :identifier, name: token[:value], line: line, column: column }
-        elsif token[:value] == 'command'
-          advance
         elsif token[:value] == 'return'
           advance
         elsif token[:value] == 'elseif'
@@ -2109,7 +2111,8 @@ module Vinter
           # Next token should be an identifier (method name)
           if current_token && current_token[:type] == :builtin_funcs
             method_name = parse_builtin_function_call[:name].delete_suffix('(')
-          elsif current_token && [:identifier, :type].include?(current_token[:type])
+          elsif current_token && ([:identifier, :type].include?(current_token[:type]) ||
+                 (current_token[:type] == :keyword && peek_token&.dig(:type) == :paren_open))
             method_name = advance[:value]
             if current_token && current_token[:type] == :paren_open
               advance

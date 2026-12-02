@@ -66,6 +66,28 @@ RSpec.describe Vinter::Parser do
           expect(assignment[:type]).to eq(:global_variable_assignment)
         end
 
+        it 'distinguishes a receiver named command from an Ex command definition' do
+          result = parse.call("var command = []\ncommand->add('url')\ncommand! Example echo 1")
+          expect(result[:errors]).to be_empty
+          _, invocation, definition = result[:ast][:body]
+          expect(invocation[:expression]).to include(type: :method_call, method: 'add', object: include(name: 'command'))
+          expect(definition).to include(type: :command_definition, name: 'Example')
+        end
+
+        it 'accepts delete as a method name' do
+          result = parse.call("return path->delete('rf')")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].first[:value]).to include(type: :method_call, method: 'delete')
+        end
+
+        it 'binds case-qualified comparisons before logical operators' do
+          result = parse.call('return folded && prefix <? key || prefix <# key')
+          expect(result[:errors]).to be_empty
+          value = result[:ast][:body].first[:value]
+          expect(value).to include(operator: '||', right: include(operator: '<#'))
+          expect(value[:left]).to include(operator: '&&', right: include(operator: '<?'))
+        end
+
         it 'retains consecutive exported type aliases' do
           result = parse.call("export type Row = list<string>\nexport type Grid = list<Row>")
           expect(result[:errors]).to be_empty
