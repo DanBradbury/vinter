@@ -614,6 +614,7 @@ module Vinter
 
     CONTINUATION_OPERATORS = %w(. .. + - * / = == ==# ==? != > < >= <= && || ? : -> =>)
     def initialize(input)
+      @vim9script = false
       @input = input
       @tokens = []
       @variables = []
@@ -654,6 +655,20 @@ module Vinter
       nil # Return nil if no unescaped newline is found
     end
 
+    # Legacy assignment and option commands accept comments after a complete
+    # value. Expression commands such as echo can take adjacent strings.
+    def trailing_legacy_comment?
+      previous = @tokens.last
+      return false unless previous && previous[:line] == @line_num
+      return false unless @input[@position - 1].match?(/[ \t]/)
+      return false unless [:number, :string, :identifier, :type, :paren_close,
+                           :bracket_close, :brace_close, :option_variable,
+                           :global_variable, :local_variable, :arg_variable].include?(previous[:type])
+
+      line_tokens = @tokens.reverse_each.take_while { |token| token[:line] == @line_num }
+      %w[let const set setlocal for if elseif while].include?(line_tokens.last[:value])
+    end
+
     def tokenize
       until @position >= @input.length
         chunk = @input[@position..-1]
@@ -670,23 +685,13 @@ module Vinter
           line_start = temp_pos < 0 || @input[temp_pos] == "\n"
         end
 
-        # If we're at the start of a line and it begins with a quote
-        #if line_start && chunk.start_with?('"')
-          ## Find the end of the line
-          #line_end = find_unescaped_newline(chunk) || chunk.length
-          #comment_text = chunk[0...line_end]
-
-          #@tokens << {
-            #type: :comment,
-            #value: comment_text,
-            #line: @line_num,
-            #column: @column
-          #}
-
-          #@position += comment_text.length
-          #@column += comment_text.length
-          #next
-        #end
+        if !@vim9script && chunk.start_with?('"') && (line_start || trailing_legacy_comment?)
+          comment = chunk[/[^\n]*/]
+          @tokens << { type: :comment, value: comment, line: @line_num, column: @column }
+          @position += comment.length
+          @column += comment.length
+          next
+        end
 
         # --- Interpolated String Handling ---
         if chunk.start_with?("$'")
@@ -1135,6 +1140,9 @@ module Vinter
         match_found = false
 
         TOKEN_TYPES.each do |type, pattern|
+          # echohl takes a highlight group name, including Normal.
+          next if type == :mode_command && @tokens.last&.values_at(:value, :line) == ['echohl', @line_num]
+
           if match = chunk.match(/\A(#{pattern})/)
             value = match[0]
             token = {
@@ -1153,6 +1161,7 @@ module Vinter
             #if type != :whitespace
               #@tokens << token
             #end
+            @vim9script = true if line_start && token[:type] == :keyword && value == 'vim9script'
             @tokens << token unless type == :whitespace
 
             # Update position

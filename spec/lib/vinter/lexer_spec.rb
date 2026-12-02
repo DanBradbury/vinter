@@ -60,6 +60,25 @@ RSpec.describe Vinter::Lexer do
     end
 
     context 'comments' do
+      it 'stops legacy assignment comments at the physical newline' do
+        tokens = tokenize.call(%Q{let value = "first"  " a comment
+echo "a" "b"})
+        expect(tokens.map { |token| token[:type] }).to eq(
+          %i[keyword identifier operator string comment identifier string string]
+        )
+      end
+
+      it 'recognizes Vim9 strings after a guarded declaration' do
+        tokens = tokenize.call(%Q{if !has('vim9script')
+  finish
+endif
+vim9script
+var items = [
+  "first",
+]})
+        expect(tokens).to include(include(type: :string, value: '"first"'))
+      end
+
       it 'tokenizes Vim9 script comments' do
         tokens = tokenize.call("var x = 10 # This is a comment")
         token_types = tokens.map { |f| f[:type] }
