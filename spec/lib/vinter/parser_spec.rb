@@ -49,6 +49,14 @@ RSpec.describe Vinter::Parser do
           expect(following).to include(type: :variable_declaration, name: 'after')
         end
 
+        it 'accepts command names as constants and type names as methods' do
+          result = parse.call("const source = 'client'\nreturn source->string()")
+          expect(result[:errors]).to be_empty
+          declaration, ret = result[:ast][:body]
+          expect(declaration[:name]).to eq('source')
+          expect(ret[:value]).to include(type: :method_call, method: 'string')
+        end
+
         it 'parses computed autoload paths and keeps their aliases' do
           result = parse.call(<<~VIM)
             import autoload Rlib('util/log.vim') as Log

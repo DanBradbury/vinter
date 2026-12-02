@@ -1167,7 +1167,7 @@ module Vinter
             }
 
             # handling variable names that are also keywords
-            if !@tokens.empty? && @tokens.last[:value] == 'var'
+            if @tokens.last && @tokens.last[:type] == :keyword && %w[var const final].include?(@tokens.last[:value]) && [:identifier, :keyword, :type].include?(type)
               @variables << value
               token[:type] = :identifier
             end

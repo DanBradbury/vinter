@@ -1780,6 +1780,9 @@ module Vinter
         elsif token[:value] == 'call' && peek_token&.dig(:type) == :paren_open
           advance
           expr = parse_function_call('call', line, column)
+        elsif token[:value] == 'source'
+          advance
+          expr = { type: :identifier, name: token[:value], line: line, column: column }
         elsif token[:value] == 'command'
           advance
         elsif token[:value] == 'return'
@@ -2061,7 +2064,7 @@ module Vinter
           # Next token should be an identifier (method name)
           if current_token && current_token[:type] == :builtin_funcs
             method_name = parse_builtin_function_call[:name].delete_suffix('(')
-          elsif current_token && current_token[:type] == :identifier
+          elsif current_token && [:identifier, :type].include?(current_token[:type])
             method_name = advance[:value]
             if current_token && current_token[:type] == :paren_open
               advance
