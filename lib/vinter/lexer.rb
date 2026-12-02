@@ -777,7 +777,7 @@ module Vinter
           # Keep going until we find an unescaped closing quote
           while i < chunk.length
             char = chunk[i]
-            next_char = chunk[i + 1] if i + 1 < chunk.length
+            next_char = chunk[i + 1]
 
             string_value += char
 

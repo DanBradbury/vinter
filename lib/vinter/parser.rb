@@ -418,8 +418,8 @@ module Vinter
         end
       elsif current_token[:type] == :comment
         parse_comment
-      #elsif current_token[:type] == :string && current_token[:value].start_with?('"')
-        #parse_comment
+      elsif current_token[:type] == :string && current_token[:value].start_with?('"')
+        parse_comment
       elsif current_token[:type] == :silent_bang
         parse_silent_command
       elsif current_token[:type] == :identifier && current_token[:value] == 'delete'
@@ -946,44 +946,8 @@ module Vinter
         add_error("Expected assignment operator after variable in let statement")
       end
 
-      # Parse the value expression
-      value = nil
+      value = parse_expression
 
-      # Special handling for function() references in let statements
-      if current_token && current_token[:type] == :keyword && current_token[:value] == 'function'
-        advance # Skip 'function'
-
-        # Expect opening parenthesis
-        if current_token && current_token[:type] == :paren_open
-          paren_token = advance # Skip '('
-
-          # Parse the function name as a string
-          func_name = nil
-          if current_token && current_token[:type] == :string
-            func_name = current_token[:value]
-            advance
-          else
-            add_error("Expected string with function name in function() call")
-          end
-
-          # Expect closing parenthesis
-          expect(:paren_close) # Skip ')'
-
-          value = {
-            type: :function_reference,
-            function_name: func_name,
-            line: line,
-            column: column
-          }
-        else
-          # If not followed by parenthesis, parse as a normal expression
-          @position -= 1 # Go back to the 'function' keyword
-          value = parse_expression
-        end
-      else
-        # Normal expression parsing
-        value = parse_expression
-      end
       {
         type: :let_statement,
         target: target,
@@ -1797,77 +1761,11 @@ module Vinter
           # This is the type() function call
           return parse_builtin_function_call
         elsif token[:value] == 'function'
-          # Check if this is a function() call or just 'function' as property name
-          if peek_token && peek_token[:type] == :paren_open
-            advance # Skip 'function'
-            # This is a function() call
-            if current_token && current_token[:type] == :paren_open
-            # This is a function reference call
-            paren_token = advance # Skip '('
-
-            # Parse the function name as a string or arrow function
-            if current_token && current_token[:type] == :string
-              func_name = current_token[:value]
-              advance
-
-              # Check for additional arguments (function() can take multiple arguments)
-              args = []
-              while current_token && current_token[:type] == :comma
-                advance # Skip comma
-                arg = parse_expression
-                args << arg if arg
-              end
-
-              # Expect closing parenthesis
-              expect(:paren_close) # Skip ')'
-
-              return {
-                type: :function_reference,
-                function_name: func_name,
-                arguments: args,
-                line: line,
-                column: column
-              }
-            elsif current_token && current_token[:type] == :brace_open
-              # This is an arrow function inside function()
-              arrow_function = parse_vim_lambda(line, column)
-
-              # Expect closing parenthesis
-              expect(:paren_close) # Skip ')'
-
-              return {
-                type: :function_reference,
-                function_body: arrow_function,
-                line: line,
-                column: column
-              }
-            elsif current_token && current_token[:type] == :option_variable
-              option_var = advance
-              expect(:paren_close)
-              return {
-                type: :function_reference,
-                function_body: option_var[:value],
-                line: line,
-                column: column
-              }
-            else
-              @errors << {
-                message: "Expected string or arrow function definition in function() call: #{current_token}",
-                position: @position,
-                line: current_token ? current_token[:line] : 0,
-                column: current_token ? current_token[:column] : 0
-              }
-            end
-          end
+          advance
+          if current_token && current_token[:type] == :paren_open
+            expr = parse_function_reference(token)
           else
-            # If not followed by parenthesis, treat 'function' as an identifier (property name)
-            advance # Skip 'function'
-            return {
-              type: :identifier,
-              name: token[:value],
-              line: line,
-              column: column
-            }
+            expr = { type: :identifier, name: token[:value], line: line, column: column }
           end
         elsif token[:value] == 'command'
           advance
@@ -1895,27 +1793,9 @@ module Vinter
           column: column
         }
       when :string
-        # parse_string
-        if token[:value].start_with?('"')
-          advance
-          return {
-            type: :comment,
-            value: token[:value],
-            line: line,
-            column: column
-          }
-        else
-          string_value = token[:value]
-          advance
-          expr = {
-            type: :literal,
-            value: string_value,
-            raw_value: string_value, # Store the raw string to preserve escapes
-            token_type: :string,
-            line: line,
-            column: column
-          }
-        end
+        advance
+        expr = { type: :literal, value: token[:value], raw_value: token[:value],
+                 token_type: :string, line: line, column: column }
       when :option_variable
         # Handle Vim option variables (like &compatible)
         advance
@@ -2289,6 +2169,33 @@ module Vinter
       end
 
       return expr
+    end
+
+    def parse_function_reference(token)
+      advance # Opening parenthesis
+      reference = { type: :function_reference, line: token[:line], column: token[:column] }
+      case current_token && current_token[:type]
+      when :brace_open
+        reference[:function_body] = parse_vim_lambda(token[:line], token[:column])
+      when :option_variable
+        reference[:function_body] = advance[:value]
+      when nil, :paren_close, :comma
+        add_error("Expected function name in function()")
+      else
+        name = parse_expression
+        reference[:function_name] = if name && name[:token_type] == :string
+                                      name[:value]
+                                    else
+                                      name
+                                    end
+        reference[:arguments] = []
+      end
+      while current_token && current_token[:type] == :comma
+        advance
+        (reference[:arguments] ||= []) << parse_expression
+      end
+      expect(:paren_close)
+      reference
     end
 
     def parse_builtin_function_call

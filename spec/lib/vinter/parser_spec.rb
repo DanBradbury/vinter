@@ -12,6 +12,32 @@ RSpec.describe Vinter::Parser do
 
   describe '#parse' do
     context 'Vim9 script syntax' do
+      describe 'computed function references' do
+        {
+          "name" => :identifier,
+          "'prefix' .. item.name .. '#Start'" => :binary_expression,
+          "$'<SNR>{sid}_{name}'" => :interpolated_string
+        }.each do |source, type|
+          it "calls a function named by #{source}" do
+            result = parse.call("return function(#{source})(arg)")
+            expect(result[:errors]).to be_empty
+            call = result[:ast][:body].first.fetch(:value)
+            expect(call[:type]).to eq(:call_expression)
+            expect(call[:callee][:function_name][:type]).to eq(type)
+            expect(call[:arguments].first[:name]).to eq('arg')
+          end
+        end
+
+        it 'preserves a double-quoted literal function name' do
+          result = parse.call('return function("toupper")')
+          expect(result[:ast][:body].first[:value][:function_name]).to eq('"toupper"')
+        end
+
+        it 'reports an empty function reference' do
+          expect(parse.call("return function()")[:errors]).not_to be_empty
+        end
+      end
+
       describe 'declarations' do
         it 'parses vim9script declaration' do
           result = parse.call("vim9script")
