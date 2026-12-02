@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Vinter plugin benchmark</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+  *{box-sizing:border-box}
+  html{background:#f6f6f0;color:#182b25;font:16px/1.6 "Inter",system-ui,sans-serif}
+  body{margin:0 auto;padding:clamp(20px,5vw,80px);max-width:1550px}
+  main{border-top:5px solid #237052;padding-top:30px}
+  h1{font:600 clamp(36px,6vw,78px)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.045em;margin:0 0 20px}
+  p{max-width:80ch}
+  h1+p{color:#406454;font-family:monospace;margin-bottom:30px}
+  table{display:block;overflow-x:auto;border-collapse:collapse;margin-top:32px;background:white;font-size:.9rem;font-variant-numeric:tabular-nums}
+  th,td{padding:14px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #d5ded5}
+  th{background:#203f34;color:white;font-weight:550}
+  th:first-child,td:first-child{text-align:left}
+  td:nth-child(2){font:12px monospace;max-width:16ch;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  tbody tr:last-child{background:#deebdf;font-weight:700}
+  a{color:#156446;text-underline-offset:3px}
+  @media print{body{padding:0}table{font-size:10px}th,td{padding:5px}}
+  </style>
+</head>
+<body>
+<h1 id="vinter-plugin-benchmark">Vinter plugin benchmark</h1>
+<p>2026-12-02T05:24:59Z · Vinter 0.7.0 · Ruby 4.0.6 · arm64-darwin25</p>
+<p>Seven selected plugins had over 10 GitHub stars at selection
+time.</p>
+<p>Physical lines include comments and blanks in .vim files with a
+vim9script declaration on line 1. Single-process wall time includes file
+reads and linting. Discovery and line counting are excluded. Findings
+are Vinter diagnostics.</p>
+<table>
+<thead>
+<tr>
+<th>Checkout</th>
+<th style="text-align: right;">Stars</th>
+<th>Revision</th>
+<th style="text-align: right;">Files</th>
+<th style="text-align: right;">LOC</th>
+<th style="text-align: right;">Seconds</th>
+<th style="text-align: right;">LOC/s</th>
+<th style="text-align: right;">Errors</th>
+<th style="text-align: right;">Warnings</th>
+<th style="text-align: right;">All findings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a
+href="https://github.com/vim-fuzzbox/fuzzbox.vim/tree/d757bb71d33e9a754edc9588b315cee173584b07">vim-fuzzbox/fuzzbox.vim</a></td>
+<td style="text-align: right;">167</td>
+<td>d757bb71d33e9a754edc9588b315cee173584b07</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">5932</td>
+<td style="text-align: right;">13.3734</td>
+<td style="text-align: right;">444</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">760</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/monkoose/vim9-stargate/tree/b87f9e6f534de5cc261205f6fc7716ec1af28e3a">monkoose/vim9-stargate</a></td>
+<td style="text-align: right;">124</td>
+<td>b87f9e6f534de5cc261205f6fc7716ec1af28e3a</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">877</td>
+<td style="text-align: right;">1.6331</td>
+<td style="text-align: right;">537</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">83</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/habamax/vim-dir/tree/9f9aff84d664906f6224b80233910ec5bd498060">habamax/vim-dir</a></td>
+<td style="text-align: right;">78</td>
+<td>9f9aff84d664906f6224b80233910ec5bd498060</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">2643</td>
+<td style="text-align: right;">6.5614</td>
+<td style="text-align: right;">403</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">284</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/habamax/vim-shout/tree/df63145b05c73e610739a2ebce4280a5389e7794">habamax/vim-shout</a></td>
+<td style="text-align: right;">30</td>
+<td>df63145b05c73e610739a2ebce4280a5389e7794</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">424</td>
+<td style="text-align: right;">0.6413</td>
+<td style="text-align: right;">661</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">47</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/girishji/easyjump.vim/tree/7be7e1b6e8000971d0f6ef9e8480f86094f56635">girishji/easyjump.vim</a></td>
+<td style="text-align: right;">19</td>
+<td>7be7e1b6e8000971d0f6ef9e8480f86094f56635</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">262</td>
+<td style="text-align: right;">1.1336</td>
+<td style="text-align: right;">231</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/bfrg/vim-fzy/tree/ddce9886912780c3cba36b2fee25df08b98b34a3">bfrg/vim-fzy</a></td>
+<td style="text-align: right;">17</td>
+<td>ddce9886912780c3cba36b2fee25df08b98b34a3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">359</td>
+<td style="text-align: right;">1.1117</td>
+<td style="text-align: right;">323</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/bfrg/vim-qf-history/tree/742990e2cb8a68ddc47523ee6516475a6a55eedf">bfrg/vim-qf-history</a></td>
+<td style="text-align: right;">12</td>
+<td>742990e2cb8a68ddc47523ee6516475a6a55eedf</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">174</td>
+<td style="text-align: right;">0.5854</td>
+<td style="text-align: right;">297</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>Total</td>
+<td style="text-align: right;"></td>
+<td></td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">10671</td>
+<td style="text-align: right;">25.0400</td>
+<td style="text-align: right;">426</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">1228</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

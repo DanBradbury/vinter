@@ -93,3 +93,18 @@ issues = linter.lint(content)
 3. Commit your changes: `git commit -am 'Add some feature'`
 4. Push to the branch: `git push origin my-new-feature`
 5. Submit a pull request
+
+## Real-world plugin benchmark
+
+See the [plugin benchmark report](reports/plugin-benchmark.md) for source revisions,
+physical LOC, lint time, throughput, and diagnostic counts. To refresh it from
+clean plugin checkouts, run these commands from the Vinter repository.
+
+```sh
+git clone --depth 1 https://github.com/monkoose/vim9-stargate /tmp/vim9-stargate
+git clone --depth 1 https://github.com/ShayHill/vim9-limelight /tmp/vim9-limelight
+ruby script/plugin-benchmark.rb /tmp/vim9-stargate /tmp/vim9-limelight > reports/plugin-benchmark.md
+```
+
+For later runs, update the checkouts first. Pass additional checkout paths to
+expand coverage. Use the same machine and revisions for speed comparisons.
