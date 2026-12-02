@@ -583,7 +583,7 @@ module Vinter
       #builtin_funcs: /\b(highlight||normal!|normal|filter|match|extend|redraw!|setbufline)\b/,
       type: /\b(number|list|dict|void|string)\b/,
       mode_command: /\b(?:normal|norm)(?:!)?(?!\w).*$/,
-      exec_command: /\b(?:execute|exec|exe)\b(?![:(]).*$/,
+      exec_command: /\b(?:execute|exec|exe)\b(?![:(.]).*$/,
       builtin_funcs: /\b(#{Regexp.union(BUILTINS).source})\b/,
       # Identifiers can include # and special characters
       heredoc: /=<</,
@@ -1055,7 +1055,8 @@ module Vinter
         end
 
         # Add support for standalone namespace prefixes (like g:)
-        if match = chunk.match(/\A([gbwt]):/)
+        if (match = chunk.match(/\A([gbwt]):/)) &&
+           !(@tokens.last&.dig(:line) == @line_num && %w[var const final].include?(@tokens.last[:value]))
           @tokens << {
             type: :namespace_prefix,
             value: match[0],

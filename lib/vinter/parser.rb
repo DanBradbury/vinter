@@ -439,6 +439,8 @@ module Vinter
           parse_type_alias
         elsif %w[lcd chdir cd tcd setl redraw quit cunmap abclear wincmd].include?(current_token[:value]) && peek_token&.dig(:type) != :paren_open
           parse_command_line_call
+        elsif current_token[:value] == 'func' && [:identifier, :global_variable, :script_local, :operator].include?(peek_token&.dig(:type))
+          parse_legacy_function
         elsif current_token[:value] == 'syn' && peek_token&.dig(:type) == :identifier
           parse_syntax_command
         elsif %w[hi highlight].include?(current_token[:value])
@@ -484,7 +486,7 @@ module Vinter
         parse_command_line_call
       elsif current_token[:type] == :number
         advance
-      elsif current_token[:type] == :paren_open
+      elsif [:paren_open, :bracket_open].include?(current_token[:type])
         parse_expression_statement
       elsif current_token[:type] == :paren_close
         advance
@@ -502,7 +504,7 @@ module Vinter
         while current_token && current_token[:value] != stop_token
           advance
         end
-      elsif [:bracket_open, :bracket_close, :operator, :question_mark].include?(current_token[:type])
+      elsif [:bracket_close, :operator, :question_mark].include?(current_token[:type])
         advance
       elsif current_token[:type] == :mode_command
         advance
@@ -2152,6 +2154,7 @@ module Vinter
           }
         # Check for indexing with brackets
         elsif current_token[:type] == :bracket_open
+          break if current_token[:line] != @tokens[@position - 1][:line]
           bracket_token = advance # Skip '['
           index_expr = parse_expression unless current_token&.dig(:type) == :colon
 
@@ -3156,37 +3159,13 @@ module Vinter
         advance # Skip '!'
       end
 
-      # For script-local functions or other scoped functions
-      is_script_local = false
-      function_scope = nil
-
-      # Check if we have a script-local function (s:)
-      if current_token && current_token[:type] == :script_local
-        is_script_local = true
-        function_scope = current_token[:value]
-        advance # Skip s: prefix
-      elsif current_token && current_token[:type] == :identifier && current_token[:value].include?(':')
-        # Handle other scoped functions like g: or b:
-        parts = current_token[:value].split(':')
-        if parts.length == 2
-          function_scope = parts[0] + ':'
-          advance
-        end
-      end
-
-      # Now handle the function name, which might be separate from the scope
-      name = nil
-      if !is_script_local && function_scope.nil? && current_token && current_token[:type] == :identifier
-        name = current_token
-        advance
-      elsif is_script_local || !function_scope.nil?
-        if current_token && current_token[:type] == :identifier
-          name = current_token
-          advance
-        end
-      else
-        name = expect(:identifier)
-      end
+      name = if [:global_variable, :script_local].include?(current_token&.dig(:type))
+               advance
+             else
+               expect(:identifier)
+             end
+      is_script_local = name&.dig(:type) == :script_local
+      function_scope = name[:value][0, 2] if name && [:global_variable, :script_local].include?(name[:type])
 
       # Parse parameter list
       expect(:paren_open)
@@ -3213,9 +3192,6 @@ module Vinter
       expect_end_keyword('endfunction', 'endfunc')
 
       function_name = name ? name[:value] : nil
-      if function_scope
-        function_name = function_scope + function_name if function_name
-      end
 
       {
         type: :legacy_function,
@@ -3783,6 +3759,16 @@ module Vinter
       line = token[:line]
       column = token[:column]
 
+      first = parse_set_option(line, column)
+      options = [first.dup]
+      while current_token && current_token[:line] == line && [:identifier, :type].include?(current_token[:type])
+        options << parse_set_option(line, current_token[:column])
+      end
+      first[:options] = options if options.size > 1
+      first
+    end
+
+    def parse_set_option(line, column)
       # Parse option name
       option_name = nil
       if current_token && [:identifier, :type].include?(current_token[:type])
@@ -3825,6 +3811,8 @@ module Vinter
         # Special handling for foldmarker and similar options that use brace notation
         if !current_token || current_token[:line] != line || current_token[:value] == '|'
           value = ''
+        elsif current_token[:type] == :keyword
+          value = advance[:value]
         elsif option_name == 'foldmarker' && current_token && current_token[:type] == :brace_open
           # Parse as special brace sequence value (e.g., {{{,}}})
           value = parse_brace_sequence_value

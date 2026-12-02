@@ -39,6 +39,41 @@ RSpec.describe Vinter::Parser do
       end
 
       describe 'plugin expression regressions' do
+        it 'parses imported exec members inside call arguments' do
+          result = parse.call("vim9script\necho trim(exec.ArgsStr())")
+          expect(result[:errors]).to be_empty
+        end
+
+        it 'reads one-letter declaration names followed by a type annotation' do
+          result = parse.call("vim9script\nvar t: string = 'title'\nvar w: number = 3")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].drop(1).map { |n| n.values_at(:name, :var_type_annotation) })
+            .to eq([%w[t string], %w[w number]])
+        end
+
+        it 'keeps keyword-valued options inside a multi-option setlocal' do
+          result = parse.call("setlocal buftype=nofile bufhidden=delete nolist | echo 1")
+          expect(result[:errors]).to be_empty
+          command, following = result[:ast][:body]
+          expect(command[:options].map { |o| o[:option] }).to eq(%w[buftype bufhidden nolist])
+          expect(command[:options][1][:value]).to eq('delete')
+          expect(following[:type]).to eq(:echo_statement)
+        end
+
+        it 'starts a new list expression on the line following a method call' do
+          result = parse.call("vim9script\npath->bufadd()\n[]->writefile(path)")
+          expect(result[:errors]).to be_empty
+          expect(result[:ast][:body].drop(1).size).to eq(2)
+        end
+
+        it 'recognizes a scoped legacy func with varargs inside Vim9script' do
+          result = parse.call("vim9script\nfunc g:Wait(assert, ...)\n  return 1\nendfunc")
+          expect(result[:errors]).to be_empty
+          fn = result[:ast][:body].last
+          expect(fn).to include(type: :legacy_function, name: 'g:Wait')
+          expect(fn[:params].last[:type]).to eq(:var_args_legacy)
+        end
+
         it 'reads window- and tab-local dictionary members in expressions' do
           result = parse.call("vim9script\nif w:tabs.nr == t:tabs.nr\nendif")
           expect(result[:errors]).to be_empty
