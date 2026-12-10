@@ -1,19 +1,45 @@
 # Vinter
 
-A Ruby gem that provides linting capabilities for Vim9 script files. This linter helps identify syntax errors and enforce best practices for for Vim9 script.
+Vinter checks Vim9 and legacy Vim scripts from the command line. Point it at a file while editing or scan a plugin before committing. Each finding includes a location and a message so you can jump back to the code.
 
-## Installation
+## Your first lint check
 
-Install the gem:
+Install Vinter with RubyGems:
 
-```bash
+```sh
 gem install vinter
 ```
 
-## Configure
-Vinter will read config files on the following priority order
-- User config (`~/.vinter`)
-- Project config (`path/to/proj/.vinter`)
+Save these two lines as `example.vim` and run `vinter example.vim`:
+
+```vim
+vim9script
+var count = 0
+```
+
+Vinter flags `count` with the rule `missing-type-annotation`. Change the second line to `var count: number = 0` and run the command again:
+
+```text
+No issues found in example.vim
+```
+
+## Check a project
+
+| To check… | Run |
+| --- | --- |
+| One file | `vinter plugin/example.vim` |
+| Every `.vim` file under the current directory | `vinter .` |
+| A plugin, skipping directories relative to its root | `vinter my-plugin --exclude=vendor,fixtures` |
+| An editor buffer or pipeline | `vinter --stdio < example.vim` |
+| A project with JSON output for tooling | `vinter . --format=json` |
+
+Text output gives the path, line, column, and diagnostic. JSON reports contain per-file offenses and a summary. The exit status is **0** for a clean check and **1** for any finding, including a style rule. A missing path or missing target also exits with **1**.
+
+## Choose your rules
+
+Vinter looks for a YAML file named `.vinter` in the directory where you run the command. If that file is absent, it reads `~/.vinter`. The project file takes precedence as a whole.
+
+For a legacy plugin, for example, you can keep the existing function syntax and skip the Vim9 header check:
 
 ```yaml
 ignore_rules:
@@ -21,84 +47,46 @@ ignore_rules:
   - prefer-def-over-function
 ```
 
-## Usage
+| Rule | What it checks |
+| --- | --- |
+| `missing-vim9script-declaration` | The script begins with a `vim9script` declaration. |
+| `prefer-def-over-function` | Functions use Vim9 `def` syntax. |
+| `missing-type-annotation` | Variable declarations other than `const` have a type annotation. |
+| `missing-param-type` | Function parameters in `def` declarations have type annotations. |
+| `missing-return-type` | A `def` declaration specifies its return type. |
+| `use-full-name` | The `execute` command is spelled out. |
 
-### Command Line
+## Use Vinter from Ruby
 
-Updated vim linter for legacy and vim9script
-
-```bash
-vinter path/to/your/script.vim
-```
-
-### Ruby API
+Pass the script **contents** to `lint`. It returns an array of issue hashes with a type, message, line, and column. Style findings also include the rule ID.
 
 ```ruby
-require 'vinter'
+require "vinter"
 
-content = File.read('path/to/your/script.vim')
 linter = Vinter::Linter.new
-issues = linter.lint(content)
-
-issues.each do |issue|
-  puts "#{issue[:type]}: #{issue[:message]} at line #{issue[:line]}, column #{issue[:column]}"
+linter.lint(File.read("example.vim")).each do |issue|
+  puts "#{issue[:line]}:#{issue[:column]} #{issue[:rule] || issue[:type]}: #{issue[:message]}"
 end
 ```
 
-## Supported Rules
-
-The linter includes several built-in rules:
-
-1. **missing-vim9script-declaration**: Checks if Vim9 script files start with the required `vim9script` declaration
-2. **prefer-def-over-function**: Encourages using `def` instead of `function` in Vim9 scripts
-3. **missing-type-annotation**: Identifies variable declarations without type annotations
-4. **missing-return-type**: Identifies functions without return type annotations
-
-## Adding Custom Rules
-
-You can extend the linter with your own custom rules:
+To add a project-specific check, register a rule before calling `lint`. Its block receives the parsed syntax tree and returns an array of findings:
 
 ```ruby
-linter = Vinter::Linter.new
-
-# Define a custom rule
-custom_rule = Vinter::Rule.new(
-  "my-custom-rule",
-  "Description of what the rule checks"
-) do |ast|
-  issues = []
-
-  # Analyze the AST and identify issues
-  # ...
-
-  issues
-end
-
-# Register the custom rule
-linter.register_rule(custom_rule)
-
-# Run the linter with your custom rule
-issues = linter.lint(content)
+linter.register_rule(Vinter::Rule.new("require-content", "Flag empty scripts") do |ast|
+  ast[:body].empty? ? [{ message: "This script is empty", line: 1, column: 1 }] : []
+end)
 ```
 
-## Vim9 Script Resources
+## Development
 
-- [Vim9 Script Documentation](https://vimhelp.org/vim9.txt.html)
-- [Upgrading to Vim9 Script](https://www.baeldung.com/linux/vim-script-upgrade)
+From a checkout, run `bundle install` and `bundle exec rspec`. To try a local change, run `bundle exec ruby -Ilib bin/vinter example.vim`.
 
-## Contributing
+Read the [Vim9 language reference](https://vimhelp.org/vim9.txt.html) or explore the [real-world plugin benchmark](reports/plugin-benchmark.md).
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b my-new-feature`
-3. Commit your changes: `git commit -am 'Add some feature'`
-4. Push to the branch: `git push origin my-new-feature`
-5. Submit a pull request
+<details>
+<summary>Reproduce the plugin benchmark</summary>
 
-## Real-world plugin benchmark
-
-See the [plugin benchmark report](reports/plugin-benchmark.md) for source revisions,
-physical LOC, lint time, throughput, and diagnostic counts. To refresh it from
-clean plugin checkouts, run these commands from the Vinter repository.
+Run these commands from the Vinter repository to benchmark two plugin checkouts.
 
 ```sh
 git clone --depth 1 https://github.com/monkoose/vim9-stargate /tmp/vim9-stargate
@@ -117,3 +105,5 @@ failure before adding a newer revision. Two revisions excluded using Vim 9.2:
   `GetLightlinePalette()` and raises E1027 (missing return statement).
 - `ubaldot/vim9-conversion-aid@a2a49e6` — Vim rejects eight scoped variable
   declarations in `test/expected_script.vim` (E1268 and E1069).
+
+</details>

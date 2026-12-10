@@ -580,7 +580,6 @@ module Vinter
       # Vim9 specific keywords
       keyword: /\b(if|else|elseif|endif|while|endwhile|for|endfor|def|enddef|function|endfunction|endfunc|return|const|var|final|import|export|class|extends|static|enum|vim9script|scriptencoding|abort|autocmd|echom|echoerr|echohl|echomsg|let|unlet|continue|break|try|catch|finally|endtry|throw|runtime|silent|delete|command|call|set|setlocal|syntax|sleep|source|nnoremap|nmap|inoremap|imap|vnoremap|vmap|xnoremap|xmap|cnoremap|cmap|noremap|var)\b/,
       encodings: /\b(latin1|iso|koi8|macroman|cp437|cp737|cp775|cp850|cp852|cp855|cp857|cp860|cp861|cp862|cp863|cp865|cp866|cp869|cp874|cp1250|cp1251|cp1253|cp1254|cp1255|cp1256|cp1257|cp1258|cp932|euc\-jp|sjis|cp949|euc\-kr|cp936|euc\-cn|cp950|big5|euc\-tw|utf\-8|ucs\-2|ucs\-21e|utf\-16|utf\-16le|ucs\-4|ucs\-4le|ansi|japan|korea|prc|chinese|taiwan|utf8|unicode|ucs2be|ucs\-2be|ucs\-4be|utf\-32|utf\-32le)\b/,
-      #builtin_funcs: /\b(highlight||normal!|normal|filter|match|extend|redraw!|setbufline)\b/,
       type: /\b(number|list|dict|void|string)\b/,
       mode_command: /\b(?:normal|norm)(?:!)?(?!\w).*$/,
       exec_command: /\b(?:execute|exec|exe)\b(?![:(.]).*$/,
@@ -592,13 +591,10 @@ module Vinter
       # Multi-character operators handled separately
       number: /\b(0[xX][0-9A-Fa-f]+|0[oO][0-7]+|0[bB][01]+|\d+(\.\d+)?([eE][+-]?\d+)?[smh]?)\b/,
       # Handle both single and double quoted strings
-      # string: /"(\\"|[^"])*"|'(\\'|[^'])*'/,
       environment_variable: /\$[A-Za-z_][A-Za-z0-9_]*/,
-      register_access: /@[a-zA-Z0-9":.%#=*+~_\/\-]/,
       identifier: /\b[a-zA-Z_][a-zA-Z0-9_#]*/,
       # Vim9 comments use #
       comment: /^(?: (?! g:).)*#.*/,
-      whitespace: /\s+/,
       brace_open: /\{/,
       brace_close: /\}/,
       paren_open: /\(/,
@@ -610,8 +606,7 @@ module Vinter
       comma: /,/,
       backslash: /\\/,
       question_mark: /\?/,
-      command_separator: /\|/,
-    }
+    }.transform_values { |pattern| /\A(?:#{pattern})/ }.freeze
 
     CONTINUATION_OPERATORS = %w(. .. + - * / = == ==# ==? != > < >= <= && || ?? ? : -> =>)
     def initialize(input)
@@ -643,17 +638,6 @@ module Vinter
       }
 
       false
-    end
-
-    def find_unescaped_newline(chunk)
-      i = 0
-      while i < chunk.length
-        if chunk[i] == "\n" && (i == 0 || chunk[i - 1] != '\\')
-          return i
-        end
-        i += 1
-      end
-      nil # Return nil if no unescaped newline is found
     end
 
     # Legacy assignment and option commands accept comments after a complete
@@ -1135,8 +1119,7 @@ module Vinter
         end
 
         # Handle register access (@a, @", etc.)
-        if chunk =~ /\A@[a-zA-Z0-9":.%#=*+~_\/\-]/
-          register_token = chunk.match(/\A@[a-zA-Z0-9":.%#=*+~_\/\-]/)[0]
+        if (register_token = chunk[/\A@[a-zA-Z0-9":.%#=*+~_\/\-]/])
           @tokens << {
             type: :register_access,
             value: register_token,
@@ -1187,7 +1170,7 @@ module Vinter
           # echohl takes a highlight group name, including Normal.
           next if type == :mode_command && @tokens.last&.values_at(:value, :line) == ['echohl', @line_num]
 
-          if match = chunk.match(/\A(#{pattern})/)
+          if match = chunk.match(pattern)
             value = match[0]
             token = {
               type: type,
@@ -1202,11 +1185,8 @@ module Vinter
               token[:type] = :identifier
             end
 
-            #if type != :whitespace
-              #@tokens << token
-            #end
             @vim9script = true if line_start && token[:type] == :keyword && value == 'vim9script'
-            @tokens << token unless type == :whitespace
+            @tokens << token
 
             # Update position
             if value.include?("\n")
