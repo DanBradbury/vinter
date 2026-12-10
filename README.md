@@ -77,6 +77,35 @@ linter.register_rule(Vinter::Rule.new("require-content", "Flag empty scripts") d
 end)
 ```
 
+## Try the Rust lexer
+
+The Rust rewrite starts with tokenization. From a checkout, build the lexer and set `VINTER_LEXER_BIN` to its executable path to use it with the normal Vinter CLI. Ruby still handles parsing, lint rules, configuration, and diagnostics. The default lexer is Ruby.
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml
+VINTER_LEXER_BIN="$PWD/rust/target/release/vinter-lex" ruby -Ilib bin/vinter samples
+```
+
+In PowerShell, use the same build command and select the Windows executable.
+
+```powershell
+$env:VINTER_LEXER_BIN = (Resolve-Path rust/target/release/vinter-lex.exe).Path
+ruby -Ilib bin/vinter samples
+```
+
+The standalone `vinter-lex` executable reads a UTF-8 file argument or standard input and writes a JSON token array. The CLI adapter launches it once per file, so process startup and JSON conversion affect end-to-end speed.
+
+Run the tests and benchmark from the repository root with Cargo and Ruby on PATH.
+
+```sh
+cargo test --manifest-path rust/Cargo.toml
+cargo bench --manifest-path rust/Cargo.toml --bench tokenize
+```
+
+The tests compare token types, values, positions, and mapping arguments with the Ruby reference on the fixtures and samples. They also compare CLI output and exit codes. To include a plugin checkout, pass its directory to `ruby rust/tests/lexer_parity.rb PATH_TO_VINTER_LEX PLUGIN_DIR`. The benchmark measures lexer time over the same preloaded inputs in both runtimes.
+
+To run the full Ruby spec suite with Rust supplying tokens, set `VINTER_LEXER_BIN` to the release binary in your environment and run `bundle exec rspec -Ilib --require ./rust/tests/rspec_lexer.rb`. This also exercises custom rules against the resulting syntax tree.
+
 ## Development
 
 From a checkout, run `bundle install` and `bundle exec rspec`. To try a local change, run `bundle exec ruby -Ilib bin/vinter example.vim`.

@@ -1,0 +1,14 @@
+[package]
+name = "vinter-lexer"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "vinter-lex"
+path = "src/main.rs"
+
+[[bench]]
+name = "tokenize"
+harness = false
