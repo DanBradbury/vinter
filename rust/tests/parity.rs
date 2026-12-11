@@ -2,13 +2,13 @@ use std::path::Path;
 use std::process::Command;
 use vinter_lexer::tokenize;
 
-fn run_ruby_test(script: &str) {
+fn run_ruby_test(script: &str, binary: &str) {
     let harness = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join(script);
     let output = Command::new("ruby")
         .arg(harness)
-        .arg(env!("CARGO_BIN_EXE_vinter-lex"))
+        .arg(binary)
         .output()
         .expect("the reference lexer comparison requires Ruby on PATH");
 
@@ -22,12 +22,12 @@ fn run_ruby_test(script: &str) {
 
 #[test]
 fn matches_ruby_on_corpus_and_edge_cases() {
-    run_ruby_test("lexer_parity.rb");
+    run_ruby_test("lexer_parity.rb", env!("CARGO_BIN_EXE_vinter-lex"));
 }
 
 #[test]
 fn matches_ruby_cli_diagnostics_and_exit_codes() {
-    run_ruby_test("cli_parity.rb");
+    run_ruby_test("cli_parity.rb", env!("CARGO_BIN_EXE_vinter-lex"));
 }
 
 #[test]
@@ -74,4 +74,9 @@ fn keeps_terminal_mapping_arguments_and_the_following_command() {
     assert_eq!(tokens[1].arguments, None);
     assert_eq!((tokens[1].value, tokens[1].column), ("|", 17));
     assert_eq!(tokens[2].value, "echo");
+}
+
+#[test]
+fn standalone_matches_ruby_cli() {
+    run_ruby_test("standalone_parity.rb", env!("CARGO_BIN_EXE_vinter"));
 }

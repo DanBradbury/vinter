@@ -4,11 +4,16 @@ Vinter checks Vim9 and legacy Vim scripts from the command line. Point it at a f
 
 ## Your first lint check
 
-Install Vinter with RubyGems:
+Build the standalone Rust CLI from this checkout. It runs without Ruby.
 
 ```sh
-gem install vinter
+cargo build --locked --release --manifest-path rust/Cargo.toml --bin vinter
+./rust/target/release/vinter samples/example.vim
 ```
+
+On Windows, run `.\rust\target\release\vinter.exe samples\example.vim` after the same build command. To install the native command on your Cargo bin path, run `cargo install --locked --path rust --bin vinter`.
+
+If you already use the Ruby gem, try the Rust executable by its full path first. Point your editor or CI at that path to switch. Both CLIs read the same `.vinter` file. The gem is still available with `gem install vinter` for projects that use the Ruby API or register Ruby rule blocks.
 
 Save these two lines as `example.vim` and run `vinter example.vim`:
 
@@ -33,7 +38,7 @@ No issues found in example.vim
 | An editor buffer or pipeline | `vinter --stdio < example.vim` |
 | A project with JSON output for tooling | `vinter . --format=json` |
 
-Text output gives the path, line, column, and diagnostic. JSON reports contain per-file offenses and a summary. The exit status is **0** for a clean check and **1** for any finding, including a style rule. A missing path or missing target also exits with **1**.
+Text output gives the path, line, column, and diagnostic. JSON reports contain per-file offenses and a summary. Rust reports `metadata.engine` as `rust` and includes the tool version in `vinter_version` and the compatibility field `rubocop_version`. The exit status is **0** for a clean check and **1** for any finding, including a style rule. A missing path or missing target also exits with **1**.
 
 ## Choose your rules
 
@@ -77,34 +82,30 @@ linter.register_rule(Vinter::Rule.new("require-content", "Flag empty scripts") d
 end)
 ```
 
-## Try the Rust lexer
+## Use Vinter from Rust
 
-The Rust rewrite starts with tokenization. From a checkout, build the lexer and set `VINTER_LEXER_BIN` to its executable path to use it with the normal Vinter CLI. Ruby still handles parsing, lint rules, configuration, and diagnostics. The default lexer is Ruby.
+The Rust library exposes `tokenize`, `parse`, `parse_initializer`, and `Linter::lint`. For custom rules, implement the `Rule` trait and pass the rule to `Linter::register_rule`. The rule receives the syntax tree and returns findings with a message, line, and column. Custom rules run in registration order and can be disabled by ID. See the [working example in the linter tests](rust/tests/linter.rs).
 
-```sh
-cargo build --release --manifest-path rust/Cargo.toml
-VINTER_LEXER_BIN="$PWD/rust/target/release/vinter-lex" ruby -Ilib bin/vinter samples
-```
+## Verify the port
 
-In PowerShell, use the same build command and select the Windows executable.
-
-```powershell
-$env:VINTER_LEXER_BIN = (Resolve-Path rust/target/release/vinter-lex.exe).Path
-ruby -Ilib bin/vinter samples
-```
-
-The standalone `vinter-lex` executable reads a UTF-8 file argument or standard input and writes a JSON token array. The CLI adapter launches it once per file, so process startup and JSON conversion affect end-to-end speed.
-
-Run the tests and benchmark from the repository root with Cargo and Ruby on PATH.
+Run the following commands from the repository root with Cargo and Ruby on PATH.
 
 ```sh
-cargo test --manifest-path rust/Cargo.toml
-cargo bench --manifest-path rust/Cargo.toml --bench tokenize
+cargo test --locked --manifest-path rust/Cargo.toml
+cargo build --locked --release --manifest-path rust/Cargo.toml --bins --example parse
+ruby rust/tests/standalone_parity.rb rust/target/release/vinter
+ruby rust/tests/parser_parity.rb rust/target/release/examples/parse
 ```
 
-The tests compare token types, values, positions, and mapping arguments with the Ruby reference on the fixtures and samples. They also compare CLI output and exit codes. To include a plugin checkout, pass its directory to `ruby rust/tests/lexer_parity.rb PATH_TO_VINTER_LEX PLUGIN_DIR`. The benchmark measures lexer time over the same preloaded inputs in both runtimes.
+Use the corresponding `.exe` paths on Windows. The CLI comparison checks exit status, text diagnostics, JSON file results, and summaries. The parser comparison checks full trees, errors, and warnings. Pass plugin directories as additional arguments to check other inputs.
 
-To run the full Ruby spec suite with Rust supplying tokens, set `VINTER_LEXER_BIN` to the release binary in your environment and run `bundle exec rspec -Ilib --require ./rust/tests/rspec_lexer.rb`. This also exercises custom rules against the resulting syntax tree.
+To exercise the original RSpec suite against the Rust lexer and parser, set `VINTER_LEXER_BIN` to the absolute path of `vinter-lex` and `VINTER_PARSER_BIN` to the absolute path of the `parse` example. Run the suite with both adapters.
+
+```sh
+bundle exec rspec -Ilib --require ./rust/tests/rspec_lexer.rb --require ./rust/tests/rspec_parser.rb
+```
+
+The separate `vinter-lex` executable reads a UTF-8 file or standard input and prints tokens as JSON. Setting `VINTER_LEXER_BIN` also lets the Ruby gem use it for tokenization. The standalone `vinter` command runs all stages in one process. Use `ruby rust/benches/cli.rb PATH_TO_VINTER [PLUGIN_DIR ...]` to compare complete CLI runs with the gem implementation. To measure tokenization alone, run `cargo bench --locked --manifest-path rust/Cargo.toml --bench tokenize`.
 
 ## Development
 

@@ -39,7 +39,7 @@ examples = {
   'empty buffer' => '',
   'whitespace characters' => " \t\r\n\v\f",
   'multibyte characters, combining marks, tabs, and CRLF' =>
-    "vim9script\r\n\tvar x = \"Ã©ä¸­ðŸ™‚e\u0301\" .. 'ÃŸ' # cafÃ©\r\n\tðŸ™‚ ä¸­ abc\r\n",
+    "vim9script\r\n\tvar x = \"é中🙂e\u0301\" .. 'ß' # café\r\n\t🙂 中 abc\r\n",
   'quoted and unquoted control characters' => "vim9script\nvar x = \"\x00\x07\"\x00\r\n",
   'legacy comments and adjacent strings' => <<~'VIM',
     " a legacy comment
@@ -89,7 +89,7 @@ examples = {
     'x += -= *= /= ..= .= ... =~# =~? !~# !~? ==# ==? !=# !=? =>? >=# <=? <# >? -># ->? .. || && ?? =<<',
   'keyword, builtin, number and encoding transitions at Unicode boundaries' =>
     %w[if norm exec latin1 utf-16le number 12.5 1.0e-3 add(].product(
-      ["", "_", "#", "a", "3", "Ã©", "ã‚«", "ðŸ¦Š", "\u0301", "\u200d"]
+      ["", "_", "#", "a", "3", "é", "カ", "🦊", "\u0301", "\u200d"]
     ).map { |prefix, suffix| "echo #{prefix}#{suffix} | echo 0" }.join("\n"),
   'escaped and unclosed syntax delimiters' => <<~'VIM',
     syn match Odd ?first\?middle? nextgroup=After
