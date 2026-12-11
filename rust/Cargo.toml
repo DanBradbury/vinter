@@ -1,0 +1,23 @@
+[package]
+name = "vinter-lexer"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+default-run = "vinter"
+
+[[bin]]
+name = "vinter-lex"
+path = "src/main.rs"
+
+[[bench]]
+name = "tokenize"
+harness = false
+
+[[bin]]
+name = "vinter"
+path = "src/bin/vinter.rs"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
