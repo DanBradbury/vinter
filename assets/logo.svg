@@ -1,14 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="title">
-  <title id="title">Vinter logo: a V-shaped check mark under a snowflake</title>
-  <rect x="8" y="8" width="224" height="224" rx="52" fill="#10243E"/>
-  <!-- A "V" whose longer right arm makes it a check mark -->
-  <path d="M52 92 L106 184 L190 62" fill="none" stroke="#3FCF6E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Snowflake: vinter is Scandinavian for winter -->
-  <g transform="translate(108 70)" fill="none" stroke="#BFE3FF" stroke-width="6" stroke-linecap="round">
-    <g id="arm">
-      <path d="M0 -34 V34 M-9 -30 L0 -21 L9 -30 M-9 30 L0 21 L9 30"/>
-    </g>
-    <use href="#arm" transform="rotate(60)"/>
-    <use href="#arm" transform="rotate(120)"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+  <title id="title">Vinter — Folded check mark</title>
+  <rect x="4" y="4" width="112" height="112" rx="28" fill="#102D32"/>
+  <path fill="#56BEA5" d="M17 46h25l24 32-17 16z"/>
+  <path fill="#D1F8E8" d="M49 94 81 26h24L73 94z"/>
+  <path fill="#8AE3C8" d="m49 94 17-16 7 16z"/>
 </svg>
