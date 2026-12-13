@@ -1,4 +1,4 @@
-// Sorted names from Vinter::Lexer::BUILTINS.
+// Sorted Vim builtin function names used by the scanner.
 &[
     "abs",
     "acos",

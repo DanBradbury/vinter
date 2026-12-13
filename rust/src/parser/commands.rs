@@ -24,7 +24,7 @@ fn continuation(token: Token<'_>) -> bool {
     matches!(token.kind, "backslash" | "line_continuation")
 }
 
-fn ruby_strip(s: &str) -> &str {
+fn trim_command_argument(s: &str) -> &str {
     s.trim_matches(|c: char| c.is_ascii_whitespace() || c == '\0')
 }
 
@@ -44,7 +44,7 @@ impl<'a> Parser<'a> {
         let mut target = String::new();
         while let Some(t) = self.current() {
             if t.kind == "comment"
-                || (t.kind == "whitespace" && ruby_strip(t.value).is_empty())
+                || (t.kind == "whitespace" && trim_command_argument(t.value).is_empty())
                 || (t.value == "\n" && !target.ends_with('\\'))
             {
                 break;
@@ -220,7 +220,7 @@ impl<'a> Parser<'a> {
             pattern.push_str(t.value);
             self.advance();
         }
-        json!({"type":"runtime_statement","bang":bang,"pattern":ruby_strip(&pattern),"line":token.line,"column":token.column})
+        json!({"type":"runtime_statement","bang":bang,"pattern":trim_command_argument(&pattern),"line":token.line,"column":token.column})
     }
 
     pub(super) fn parse_filter_command(&mut self) -> Value {
@@ -385,7 +385,7 @@ impl<'a> Parser<'a> {
         let mut comment = token.value;
         if let Some((first, rest)) = comment.split_once('\n') {
             comment = first;
-            let remainder = ruby_strip(rest);
+            let remainder = trim_command_argument(rest);
             if !remainder.is_empty() {
                 self.tokens[self.pos] = Token {
                     kind: "string",
@@ -682,7 +682,7 @@ impl<'a> Parser<'a> {
             self.advance();
         }
         json!({"type":"syntax_command","subcommand":subcommand,"group_name":group,"pattern":pattern,
-               "args":ruby_strip(&args.join(" ")),"line":token.line,"column":token.column})
+               "args":trim_command_argument(&args.join(" ")),"line":token.line,"column":token.column})
     }
 
     pub(super) fn parse_highlight_command(&mut self) -> Value {
