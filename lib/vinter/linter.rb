@@ -3,6 +3,10 @@ require "yaml"
 module Vinter
   class Linter
     def initialize(config_path: nil)
+      if (binary = ENV['VINTER_LEXER_BIN']) && !binary.empty?
+        require_relative 'rust_lexer'
+        @rust_lexer = RustLexer.new(binary)
+      end
       @rules = []
       @ignored_rules = []
       @config_path = config_path || find_config_path
@@ -108,8 +112,7 @@ module Vinter
     end
 
     def lint(content)
-      lexer = Lexer.new(content)
-      tokens = lexer.tokenize
+      tokens = @rust_lexer ? @rust_lexer.tokenize(content) : Lexer.new(content).tokenize
 
       parser = Parser.new(tokens, content)
       result = parser.parse

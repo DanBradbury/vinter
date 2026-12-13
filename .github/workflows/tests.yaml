@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Ruby specs
+        run: bundle exec rspec
+      - name: Rust tests
+        run: cargo test --locked --manifest-path rust/Cargo.toml
+      - name: Build Rust binaries
+        run: cargo build --locked --release --manifest-path rust/Cargo.toml --bins --example parse
+      - name: Ruby and Rust parity
+        run: |
+          ruby rust/tests/standalone_parity.rb rust/target/release/vinter
+          ruby rust/tests/parser_parity.rb rust/target/release/examples/parse

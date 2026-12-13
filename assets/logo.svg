@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+  <title id="title">Vinter — Folded check mark</title>
+  <rect x="4" y="4" width="112" height="112" rx="28" fill="#102D32"/>
+  <path fill="#56BEA5" d="M17 46h25l24 32-17 16z"/>
+  <path fill="#D1F8E8" d="M49 94 81 26h24L73 94z"/>
+  <path fill="#8AE3C8" d="m49 94 17-16 7 16z"/>
+</svg>
