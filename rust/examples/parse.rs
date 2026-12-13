@@ -1,4 +1,4 @@
-//! Developer tool for comparing parse trees against Vinter's Ruby reference.
+//! Print a script or initializer parse tree and diagnostics as JSON.
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;

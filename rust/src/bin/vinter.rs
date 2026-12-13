@@ -277,7 +277,7 @@ fn run(out: &mut impl Write) -> Result<u8, Box<dyn std::error::Error>> {
     Ok(u8::from(total != 0))
 }
 
-// Ruby's text-mode stdout emits CRLF on Windows, including inside diagnostics.
+// Use CRLF on Windows, including inside diagnostics.
 #[cfg(windows)]
 struct TextOutput<W>(W);
 

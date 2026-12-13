@@ -149,7 +149,7 @@ impl<'a> Scanner<'a> {
                 },
                 end,
             );
-            // Ruby counts the full token width even when the string spans lines.
+            // Count the full token width even when the string spans lines.
             self.line += newlines;
             return;
         }

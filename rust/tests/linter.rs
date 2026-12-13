@@ -70,3 +70,22 @@ fn six_builtin_rules_have_stable_ids_and_order() {
         ]
     );
 }
+
+#[test]
+fn lints_the_script_fixtures() {
+    let linter = Linter::default();
+    for (name, expected) in [
+        ("copilot_chat", 4),
+        ("features", 15),
+        ("invalid_vim9", 4),
+        ("isolated", 1),
+        ("legacy", 40),
+        ("valid_vim9", 29),
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .join(format!("{name}.vim"));
+        let source = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+        assert_eq!(linter.lint(&source).len(), expected, "{name}");
+    }
+}

@@ -3,7 +3,7 @@
 const BUILTINS: &[&str] = include!("builtins.rs");
 const WORD_BOUNDARIES: &[u32] = include!("word_boundaries.rs");
 
-/// Ruby's UTF-8 word boundary includes combining marks and connector punctuation.
+/// The UTF-8 word character set includes combining marks and connector punctuation.
 pub(crate) fn word_character(c: char) -> bool {
     if c.is_ascii() {
         return c.is_ascii_alphanumeric() || c == '_';
@@ -184,7 +184,7 @@ fn word_token(input: &str, after_echohl: bool) -> (&'static str, usize) {
     if !after_echohl && matches!(name, "normal" | "norm") {
         return ("mode_command", input.find('\n').unwrap_or(input.len()));
     }
-    // The Ruby builtin token includes the opening paren and requires a word
+    // The builtin token includes the opening paren and requires a word
     // boundary after it, so len(x) matches while len([]) does not.
     if next == Some(&b'(')
         && word_starts_at(input, end + 1)
@@ -256,7 +256,7 @@ pub(crate) fn unmatched_digit_run(input: &str) -> usize {
     }
 }
 
-/// Return the Ruby token type and the number of source bytes consumed.
+/// Return the token type and the number of source bytes consumed.
 pub(crate) fn match_token(input: &str, after_echohl: bool) -> Option<(&'static str, usize)> {
     let bytes = input.as_bytes();
     let kind = match *bytes.first()? {
@@ -336,7 +336,7 @@ mod tests {
     }
 
     #[test]
-    fn names_follow_rubys_word_boundaries_and_priority() {
+    fn names_follow_word_boundaries_and_priority() {
         let cases = [
             ("if#one", "keyword", "if"),
             ("if\u{301}", "identifier", "if"),
@@ -384,7 +384,7 @@ mod tests {
     }
 
     #[test]
-    fn unicode_word_boundaries_match_ruby_for_marks_numbers_and_connectors() {
+    fn unicode_word_boundaries_handle_marks_numbers_and_connectors() {
         for word in [
             'A', '_', '\u{301}', '\u{203F}', '\u{b2}', '\u{24b6}', '\u{4e2d}',
         ] {

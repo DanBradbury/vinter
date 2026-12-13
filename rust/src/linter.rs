@@ -81,7 +81,7 @@ impl Linter {
             }
         }
         let ast = &parsed["ast"];
-        // The Ruby CLI groups findings by rule and preserves AST traversal order within each group.
+        // Group findings by rule and preserve AST traversal order within each group.
         let mut groups: [Vec<Diagnostic>; 6] = Default::default();
         let enabled = RULES.map(|id| !self.ignored_rules.contains(id));
         let mut emit = |index: usize, message: String, line: usize, column: usize| {
