@@ -1,6 +1,14 @@
-# Vinter
+<div align="center">
+  <img alt="Vinter logo" width="120" src="assets/logo.svg" />
+  <h1>Vinter</h1>
+</div>
 
-Vinter checks Vim9 and legacy Vim scripts from the command line. Point it at a file while editing or scan a plugin before committing. Each finding includes a location and a message so you can jump back to the code.
+<p align="center">
+  <a href="https://github.com/DanBradbury/vinter/actions/workflows/tests.yaml" target="_blank"><img src="https://img.shields.io/github/actions/workflow/status/DanBradbury/vinter/tests.yaml?branch=main&event=push&style=flat-square&logo=vim&logoColor=ffffff&label=CI&labelColor=1E40AF&color=347D39" alt="CI status" /></a>
+  <a href="https://github.com/DanBradbury/vinter/blob/main/LICENSE" target="_blank"><img src="https://img.shields.io/github/license/DanBradbury/vinter?style=flat-square" alt="License" /></a>
+</p>
+
+**Vinter** checks Vim9 and legacy Vim scripts from the command line. Point it at a file while editing or scan a plugin before committing. Each finding includes a location and a message so you can jump back to the code.
 
 ## Your first lint check
 
